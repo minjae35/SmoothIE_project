@@ -1,9 +1,9 @@
-data/
+/data/
 archive/
 docs/
+manifests/
 outputs/
 __pycache__/
 *.pyc
 .pytest_cache/
 .cursor/
-

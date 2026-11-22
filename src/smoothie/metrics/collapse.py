@@ -27,11 +27,14 @@ def collapse_stats(features: np.ndarray) -> dict[str, float]:
     variance = np.mean(centered ** 2, axis=0) * (n_samples / (n_samples - 1))
     mean_variance = float(np.mean(variance))
     max_rank = float(min(n_samples - 1, dim))
-    # Exact constants leave only solver noise. Treat that as zero variance.
+    # Exact constants leave only solver noise. Total variance of zero is a
+    # complete collapse: the entropy statistic stays undefined.
     if (not np.isfinite(mean_variance)) or mean_variance <= 1e-8:
         return {
-            "normalized_effective_rank": 0.0,
-            "effective_rank": 0.0,
+            "collapsed": True,
+            "normalized_effective_rank": None,
+            "effective_rank": None,
+            "entropy": None,
             "mean_variance": 0.0 if mean_variance <= 1e-8 else mean_variance,
             "max_rank": max_rank,
         }
@@ -44,15 +47,23 @@ def collapse_stats(features: np.ndarray) -> dict[str, float]:
         eigenvalues[eigenvalues < 1e-8 * largest] = 0.0
     weight = float(np.sum(eigenvalues))
     if weight <= 0.0:
-        rank = 0.0
-    else:
-        probabilities = eigenvalues / weight
-        positive = probabilities > 0
-        entropy = -np.sum(probabilities[positive] * np.log(probabilities[positive]))
-        rank = float(np.exp(entropy))
+        return {
+            "collapsed": True,
+            "normalized_effective_rank": None,
+            "effective_rank": None,
+            "entropy": None,
+            "mean_variance": 0.0,
+            "max_rank": max_rank,
+        }
+    probabilities = eigenvalues / weight
+    positive = probabilities > 0
+    entropy = float(-np.sum(probabilities[positive] * np.log(probabilities[positive])))
+    rank = float(np.exp(entropy))
     return {
+        "collapsed": False,
         "normalized_effective_rank": rank / dim,
         "effective_rank": rank,
-        "mean_variance": mean_variance,
+        "entropy": entropy,
+        "mean_variance": weight / dim,
         "max_rank": max_rank,
     }

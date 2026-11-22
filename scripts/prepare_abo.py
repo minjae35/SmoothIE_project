@@ -131,9 +131,18 @@ def _reset_s3_connection() -> None:
 
 
 def fetch_image(path: str, retries: int = 3):
-    """Download one spin JPEG. One keep-alive connection is reused inside a worker."""
+    """Open a stored JPEG when it is already on disk. Otherwise download one view."""
     from io import BytesIO
     from PIL import Image
+
+    from smoothie.data.store import abo_image_path, dataset_config
+
+    try:
+        stored = abo_image_path(path, dataset_config())
+        if stored.is_file():
+            return Image.open(stored).convert("RGB")
+    except Exception:
+        pass
 
     request_path = urlparse(IMAGE_ROOT).path + quote(path, safe="/")
     last = None

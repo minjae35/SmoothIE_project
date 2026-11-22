@@ -61,18 +61,19 @@ class MetricTests(unittest.TestCase):
         self.assertGreater(score["identity_auroc"], 0.99)
         self.assertEqual(score["n_positive_pairs"], score["n_negative_pairs"])
 
-    def test_constant_representation_has_zero_rank(self):
+    def test_constant_representation_leaves_entropy_undefined(self):
         features = np.ones((12, 8), dtype=np.float64)
         stats = collapse_stats(features)
-        self.assertEqual(stats["normalized_effective_rank"], 0.0)
-        self.assertEqual(stats["effective_rank"], 0.0)
+        self.assertTrue(stats["collapsed"])
+        self.assertIsNone(stats["entropy"])
+        self.assertIsNone(stats["normalized_effective_rank"])
         self.assertEqual(stats["mean_variance"], 0.0)
-        self.assertTrue(np.isfinite(stats["normalized_effective_rank"]))
 
-    def test_zero_vectors_do_not_nan(self):
+    def test_zero_vectors_leave_entropy_undefined(self):
         stats = collapse_stats(np.zeros((6, 5)))
-        self.assertEqual(stats["normalized_effective_rank"], 0.0)
-        self.assertFalse(np.isnan(stats["normalized_effective_rank"]))
+        self.assertTrue(stats["collapsed"])
+        self.assertIsNone(stats["entropy"])
+        self.assertIsNone(stats["normalized_effective_rank"])
 
     def test_effective_rank_respects_sample_cap(self):
         n_samples, dim = 8, 32

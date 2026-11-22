@@ -1,0 +1,12 @@
+# Dataset files live outside the project. Code reads these paths from this file.
+abo: /workspace/datasets/ABO
+core50: /workspace/datasets/CORe50
+davis2017: /workspace/datasets/DAVIS2017
+# Subdirectories of the ABO root. Training reads only abo_dirs.train.
+abo_dirs:
+  train: eligible/train
+  val: eligible/val
+  ineligible: ineligible
+abo_spin_image_source: https://amazon-berkeley-objects.s3.amazonaws.com/spins/original/
+# Stop a download if the filesystem has less free space than this.
+min_free_bytes: 16106127360
