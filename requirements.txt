@@ -1,0 +1,10 @@
+# Installed into the existing conda env `smoothie` (/venv/smoothie).
+# PyTorch comes from the CUDA 12.8 wheel index, not PyPI.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+numpy==2.5.4
+pillow==13.0.0
+pyyaml==6.0.4
+tqdm==4.70.1
+scikit-learn==1.9.1

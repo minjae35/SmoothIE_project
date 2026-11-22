@@ -1,0 +1,9 @@
+data/
+archive/
+docs/
+outputs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cursor/
+

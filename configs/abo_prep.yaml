@@ -1,0 +1,29 @@
+# ABO preparation. Numbers below are the stage rules that are already fixed.
+# White threshold is the development rule recorded from non-test spin corners.
+canvas: 384
+output: 224
+pad_value: 255
+interpolation: bicubic
+antialias: true
+white_min: 250
+chroma_max: 8
+roi_degrees: [45, 135, 225, 315]
+roi_expand: 1.20
+occupancy_min: 0.05
+erosion_px: 2
+min_interior_px: 64
+min_iou: 0.50
+near_static: 0.00392156862745098
+min_small_pairs: 12
+min_triplets: 10
+split_seed: 0
+split_fractions: {train: 0.70, val: 0.15, test: 0.15}
+group_floors: {train: 100, val: 30, test: 30}
+appearance_augmentation:
+  applied_in_this_build: false
+  measured_on: clean_224_rgb
+  when: after_training_pair_is_accepted
+  shared_draw: true
+  allowed: [brightness, contrast, color]
+  forbidden: [flip, rotation, crop_jitter, resize, aspect_change]
+  strength: unset
