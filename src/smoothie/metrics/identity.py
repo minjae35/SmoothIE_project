@@ -5,7 +5,17 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-from smoothie.metrics.common import cosine_similarity, l2_normalize_rows
+from smoothie.metrics.common import l2_normalize_rows
+
+
+def paired_cosine(features: np.ndarray, left_index: np.ndarray, right_index: np.ndarray, chunk: int = 65536) -> np.ndarray:
+    scores = np.empty(len(left_index), dtype=np.float64)
+    for start in range(0, len(left_index), chunk):
+        stop = start + chunk
+        left = features[left_index[start:stop]]
+        right = features[right_index[start:stop]]
+        scores[start:stop] = np.sum(left * right, axis=1)
+    return scores
 
 
 def cross_sequence_pairs(frames_by_sequence: dict[str, list[int]]) -> list[tuple[int, int]]:
@@ -52,8 +62,8 @@ def identity_auroc(
     left_index = np.array([pair[0] for pair in positives])
     right_index = np.array([pair[1] for pair in positives])
     negative_index = np.array(negative_partners)
-    positive_scores = cosine_similarity(normalized[left_index], normalized[right_index])
-    negative_scores = cosine_similarity(normalized[left_index], normalized[negative_index])
+    positive_scores = paired_cosine(normalized, left_index, right_index)
+    negative_scores = paired_cosine(normalized, left_index, negative_index)
     labels = np.concatenate([np.ones(len(positives)), np.zeros(len(positives))])
     scores = np.concatenate([positive_scores, negative_scores])
     return {
@@ -88,25 +98,39 @@ def same_category_auroc(
         raise ValueError("no cross-session positive pairs")
     object_array = np.asarray(object_ids)
     category_array = np.asarray(categories)
+    session_array = np.asarray(session_ids)
     rng = np.random.default_rng(seed)
-    negative_index = []
-    for left, _right in positives:
+    # Negatives are other objects in the same category, drawn from another session.
+    pools: dict[tuple, np.ndarray] = {}
+    indexes_by_category: dict[str, list[int]] = {}
+    for index, category in enumerate(category_array):
+        indexes_by_category.setdefault(category, []).append(index)
+    seen = set()
+    for index, (object_id, session, category) in enumerate(zip(object_array, session_array, category_array)):
+        key = (category, object_id, session)
+        if key in seen:
+            continue
+        seen.add(key)
         pool = [
-            index
-            for index in members[category_array[left]]
-            if object_array[index] != object_array[left]
+            other
+            for other in indexes_by_category[category]
+            if object_array[other] != object_id and session_array[other] != session
         ]
         if not pool:
-            raise ValueError("a category has no different-object negative")
-        negative_index.append(int(rng.choice(pool)))
+            raise ValueError("a category has no cross-session different-object negative")
+        pools[key] = np.asarray(pool)
+    negative_index = np.empty(len(positives), dtype=np.int64)
+    for row, (left, _right) in enumerate(positives):
+        pool = pools[(category_array[left], object_array[left], session_array[left])]
+        negative_index[row] = int(rng.choice(pool))
     left_index = np.array([pair[0] for pair in positives])
     right_index = np.array([pair[1] for pair in positives])
     negatives = np.array(negative_index)
     labels = np.concatenate([np.ones(len(positives)), np.zeros(len(positives))])
     scores = np.concatenate(
         [
-            cosine_similarity(normalized[left_index], normalized[right_index]),
-            cosine_similarity(normalized[left_index], normalized[negatives]),
+            paired_cosine(normalized, left_index, right_index),
+            paired_cosine(normalized, left_index, negatives),
         ]
     )
     return {

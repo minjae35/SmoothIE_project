@@ -1,0 +1,70 @@
+seed: 0
+epochs: 25
+checkpoint_epochs:
+- 5
+- 10
+- 15
+- 20
+- 25
+encoder_lr: 1.0e-05
+projector_lr: 0.0001
+weight_decay: 0.05
+near_probability: 0.8
+global_batch: 128
+jitter:
+  brightness: 0.2
+  contrast: 0.2
+  saturation: 0.1
+  hue: 0.02
+schedule: cosine
+schedule_floor: 0.1
+precision: bf16
+optimizer: AdamW
+notes:
+  encoder_lr: Ten times smaller than the projector. The last two blocks start from
+    DINOv2; the projector is new.
+  projector_lr: 1e-4 is a conservative AdamW step for a randomly initialized 2048-d
+    head.
+  weight_decay: 0.05 is the usual AdamW decay for ViT fine-tuning. The design does
+    not name a decay.
+  epochs: One pair from each train spin per epoch. Five checkpoints sit on epochs
+    5, 10, 15, 20, and 25.
+  jitter: Shared by both views, applied after a pair is accepted. No crop and no flip.
+  global_batch: Filled after the one-GPU step probe. VICReg uses the gathered batch.
+probe:
+- local_batch: 8
+  global_batch_on_two_gpus: 16
+  peak_mib: 915.9765625
+  seconds_per_step: 0.7798571599996649
+  pairs_per_second: 10.258288838437334
+  oom: false
+- local_batch: 16
+  global_batch_on_two_gpus: 32
+  peak_mib: 1182.529296875
+  seconds_per_step: 1.017785828502383
+  pairs_per_second: 15.72039966752449
+  oom: false
+- local_batch: 24
+  global_batch_on_two_gpus: 48
+  peak_mib: 1448.91015625
+  seconds_per_step: 1.5774901359982323
+  pairs_per_second: 15.214041249654377
+  oom: false
+- local_batch: 32
+  global_batch_on_two_gpus: 64
+  peak_mib: 1711.28125
+  seconds_per_step: 1.9589102664904203
+  pairs_per_second: 16.335612992284293
+  oom: false
+- local_batch: 48
+  global_batch_on_two_gpus: 96
+  peak_mib: 2248.1357421875
+  seconds_per_step: 2.906914166524075
+  pairs_per_second: 16.512355456781755
+  oom: false
+- local_batch: 64
+  global_batch_on_two_gpus: 128
+  peak_mib: 2803.2470703125
+  seconds_per_step: 3.9020205614797305
+  pairs_per_second: 16.401758778977275
+  oom: false

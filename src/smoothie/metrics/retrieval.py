@@ -34,11 +34,13 @@ def retrieval_scores(
     queries = l2_normalize_rows(query_features)
     gallery = l2_normalize_rows(gallery_features)
     gallery_ids = np.asarray(gallery_object_ids)
+    similarity = queries @ gallery.T
+    # Stable sort keeps the earlier gallery row when cosine scores tie.
+    order = np.argsort(-similarity, axis=1, kind="mergesort")
     average_precisions = []
     recall_at_1 = []
-    for query, object_id in zip(queries, query_object_ids):
-        order = rank_gallery(query, gallery)
-        relevance = gallery_ids[order] == object_id
+    for row, object_id in enumerate(query_object_ids):
+        relevance = gallery_ids[order[row]] == object_id
         average_precisions.append(average_precision(relevance))
         recall_at_1.append(float(relevance[0]))
     return {
