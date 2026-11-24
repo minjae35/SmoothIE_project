@@ -1,0 +1,68 @@
+{
+  "name": "task3_final",
+  "locked_before_test_images": true,
+  "selection_json_updated": false,
+  "selection_json": "outputs/smoothie_train/selection.json",
+  "selection_mtime": "2026-11-22 17:58:22.185229041 +0000",
+  "selection_bytes": 13999,
+  "models": {
+    "frozen": "DINOv2 ViT-B/14 at the BlockStudent initialization",
+    "proposed": {
+      "checkpoint": "outputs/smoothie_analysis/smooth_distill/proposed.pt",
+      "sha256": "be42e3ca1a6bdfcdae873397bc3f258d7c57c1785ac49d872ca6334b4149a571",
+      "trainable": "last two transformer blocks and the final LayerNorm"
+    },
+    "control": {
+      "checkpoint": "outputs/smoothie_analysis/smooth_distill/control.pt",
+      "sha256": "fd9458a1121eeb593406bd86427d6247a2f961fc46f1c4c24d548f1de8071240",
+      "trainable": "same parameters and step budget, target is the frozen single-view feature"
+    },
+    "frozen_5view": "frozen encoder on five shifts, a separate multi-image reference, not a checkpoint"
+  },
+  "inference": "one RGB image, except frozen_5view",
+  "evaluation_vector": "L2-normalized CLS, projector discarded",
+  "retrieval": "smoothie.metrics.retrieval.retrieval_scores_tie_aware",
+  "tie_rule": "Recall@1 is 1 only when every gallery row at the top score is the correct object. Tied incorrect rows rank ahead of correct rows.",
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 0,
+    "unit_abo": "linked product group",
+    "unit_core50": "physical object",
+    "unit_davis": "sequence"
+  },
+  "abo_test": {
+    "split_file": "outputs/abo_prep/split.json",
+    "groups": "the saved test groups, one representative spin, the first spin id",
+    "tertiles": "outputs/abo_prep/train_tertiles.json",
+    "eligibility": "at least 12 small 5-degree pairs and 10 triplets, same floors as validation",
+    "crop": "the validation fixed square crop",
+    "primary": "group-equal mean cosine distance at 5 degrees in the small-change bin",
+    "also_report": ["rank", "variance", "p95"],
+    "abo_retrieval_veto": false,
+    "success_against_frozen": "one-sided 95 percent upper bound of proposed minus frozen primary distance is below zero, and rank and variance are each at least 90 percent of frozen"
+  },
+  "core50_test": {
+    "categories": [1, 3, 4, 6, 7, 9, 10],
+    "gallery_session": 1,
+    "query_sessions": [3, 7, 10],
+    "metrics": ["full_gallery_mAP", "full_gallery_recall_at_1", "same_category_mAP", "same_category_recall_at_1", "identity_auroc"],
+    "multiview_object_recognition": "same-category cross-session retrieval under this split",
+    "frame_count": "shortest recording in this partition, uniformly spaced, same rule as development",
+    "success_against_frozen": "one-sided 95 percent lower bound of proposed minus frozen is above -0.03 for same-category mAP, recall_at_1, and identity AUROC"
+  },
+  "davis_val": {
+    "sequences": 30,
+    "resolution": "480p official validation",
+    "input": "proportion-preserving white pad, bicubic 224",
+    "geometry": "adjacent cosine distance and turning angle, reported only",
+    "video_task": "first-frame ground-truth mask copied to later frames by cosine nearest patch token of the previous frame",
+    "video_metric": "mean Jaccard over objects, then over sequences, scored at the original frame size",
+    "patch": 14,
+    "foreground_rule": "a patch is foreground when its mask mean exceeds 0.5",
+    "confirmed_before_test": "synthetic unit test, not a score on DAVIS",
+    "success_gate": false
+  },
+  "control_and_five_view": "Same intervals are reported. They do not change the checkpoint. Five-view is not part of the single-image success claim.",
+  "straightening_required": false,
+  "no_reselection": true
+}
