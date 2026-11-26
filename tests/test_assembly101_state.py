@@ -246,6 +246,13 @@ class StableStateTests(unittest.TestCase):
         self.assertEqual(select_hwaccel({"videotoolbox"}, False), [])
         self.assertEqual(select_hwaccel({"cuda"}, True), [])
 
+    def test_selected_frames_stay_in_their_keyframe_group(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from prepare_assembly101_rgb import group_by_keyframe
+
+        groups = group_by_keyframe([0, 10, 250, 499, 500], [0, 250, 500])
+        self.assertEqual(groups, {0: [0, 10], 250: [250, 499], 500: [500]})
+
 
 if __name__ == "__main__":
     unittest.main()

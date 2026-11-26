@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from pilot_assembly101_state import RECORDING, scan_recording  # noqa: E402
-from prepare_assembly101_rgb import decode_indices, grouped, load_manifest, model_frame  # noqa: E402
+from prepare_assembly101_rgb import decode_indices, decode_indices_sparse, grouped, load_manifest, model_frame  # noqa: E402
 from smoothie.data.assembly101 import (  # noqa: E402
     CAMERAS,
     DIAGNOSTIC_RECORDINGS,
@@ -158,7 +158,7 @@ def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list
     return scanned, resumed
 
 
-def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list[dict], diagnostic: dict, scanned: dict[str, dict]) -> int:
+def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list[dict], diagnostic: dict, scanned: dict[str, dict], full_extract: bool = False) -> int:
     """Store the selected 224 frames. Frame numbers come from the state scan, not from a shared clock."""
     lookup = {}
     for name, saved in scanned.items():
@@ -190,10 +190,15 @@ def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list
         meta = scanned[name]
         paths = {camera: videos / "recordings" / name / camera for camera in CAMERAS}
         per_camera = needed[name]
-        decoded = [
-            decode_indices(paths[CAMERAS[camera]], per_camera[camera], int(meta["width"][camera]), int(meta["height"][camera]))
-            for camera in range(3)
-        ]
+        reader = decode_indices if full_extract else decode_indices_sparse
+
+        def read_camera(camera: int) -> dict[int, np.ndarray]:
+            if not per_camera[camera]:
+                return {}
+            return reader(paths[CAMERAS[camera]], per_camera[camera], int(meta["width"][camera]), int(meta["height"][camera]))
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            decoded = list(pool.map(read_camera, range(3)))
         for plan in group:
             for camera_index, frame_index, slot in zip(plan["cameras"], plan["picks"], plan["slots"]):
                 frames[slot] = model_frame(decoded[camera_index][frame_index])
@@ -223,6 +228,7 @@ def main() -> None:
     parser.add_argument("--recording", default=None)
     parser.add_argument("--check-fit", action="store_true", help="Scan the three fit recordings that follow the pilot in the locked order.")
     parser.add_argument("--workers", type=int, default=1, help="Recordings at once. Keep 1 on an external hard disk; each recording already decodes its three cameras together.")
+    parser.add_argument("--full-extract", action="store_true", help="Read every frame again when saving the 224 images. The default seeks to the keyframe groups that contain the selected frames.")
     args = parser.parse_args()
     if args.recording is not None and args.check_fit:
         raise SystemExit("choose one recording or the predetermined fit check, not both")
@@ -280,7 +286,9 @@ def main() -> None:
     }
     args.cache.mkdir(parents=True, exist_ok=True)
     if fit["complete"] and diagnostic["complete"]:
-        report["frames_written"] = extract_selected(args.videos, args.cache, recordings, fit["selected"], diagnostic, scanned)
+        report["frames_written"] = extract_selected(
+            args.videos, args.cache, recordings, fit["selected"], diagnostic, scanned, args.full_extract
+        )
         review = [{"recording": row["recording"], "t": row["t"], "stratum": row["stratum"]} for row in fit["selected"][:100]]
         (args.cache / "human_review_sheet.json").write_text(
             json.dumps({"triplets": review, "sync_visibility_failures_max": 5, "state_difference_confirmed_min": 80}, indent=2) + "\n"

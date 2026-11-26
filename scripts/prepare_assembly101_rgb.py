@@ -12,6 +12,7 @@ without scanning recordings that already finished.
 from __future__ import annotations
 
 import argparse
+import bisect
 import hashlib
 import json
 import subprocess
@@ -19,6 +20,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -57,11 +59,16 @@ from smoothie.data.assembly101 import (  # noqa: E402
 )
 
 MANIFEST = ROOT / "scripts" / "assembly101_rgb_manifest.json"
-SCAN_VERSION = 1
+SCAN_VERSION = 2
+STALE_BLOCK_REASONS = frozenset({"missing SMPTE timecode"})
 
 
 class StableVideoError(RuntimeError):
     """The file itself cannot supply this recording. Safe to resume past it."""
+
+
+class SyncSignalError(RuntimeError):
+    """No shared clock was found. This must not be cached as a finished block."""
 
 
 def sha256_file(path: Path) -> str:
@@ -106,7 +113,7 @@ def probe_header(path: Path) -> tuple[str, int, int]:
             width = int(stream["width"])
             height = int(stream["height"])
     if timecode is None:
-        raise StableVideoError("missing SMPTE timecode")
+        raise SyncSignalError("missing SMPTE timecode")
     if width is None or height is None:
         raise StableVideoError("missing video dimensions")
     return timecode, width, height
@@ -214,6 +221,118 @@ def decode_indices(path: Path, indices: set[int] | list[int], width: int, height
     return images
 
 
+def probe_timeline(path: Path) -> tuple[np.ndarray, list[int]]:
+    """Presentation timestamps, and the frame indexes of keyframes, from one packet read."""
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts_time,flags",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    rows = []
+    for line in result.stdout.splitlines():
+        text = line.strip()
+        if not text or "," not in text:
+            continue
+        pts_text, flags = text.rsplit(",", 1)
+        pts_text = pts_text.strip().strip(",")
+        if not pts_text or pts_text == "N/A":
+            continue
+        rows.append((float(pts_text), "K" in flags))
+    if len(rows) < 2:
+        raise RuntimeError(f"{path.name} has no video packets")
+    rows.sort(key=lambda item: item[0])
+    pts = np.asarray([item[0] for item in rows], dtype=np.float64)
+    if np.any(np.diff(pts) <= 0):
+        raise RuntimeError(f"{path.name} packet timestamps are not strictly increasing after sorting")
+    keys = [index for index, item in enumerate(rows) if item[1]]
+    if not keys or keys[0] != 0:
+        keys = [0, *keys]
+    return pts, keys
+
+
+def group_by_keyframe(indices: list[int], key_indices: list[int]) -> dict[int, list[int]]:
+    """Group frame indexes by the keyframe a seek must land on."""
+    groups: dict[int, list[int]] = {}
+    for index in sorted({int(item) for item in indices}):
+        position = bisect.bisect_right(key_indices, index) - 1
+        start = key_indices[position if position >= 0 else 0]
+        groups.setdefault(start, []).append(index)
+    return groups
+
+
+def decode_indices_sparse(path: Path, indices: set[int] | list[int], width: int, height: int) -> dict[int, np.ndarray]:
+    """Read only the keyframe groups that contain the requested frames.
+
+    The 224 result matches decode_indices. A group that does not come back intact
+    falls back to that full pass for the whole request.
+    """
+    wanted = sorted({int(index) for index in indices})
+    if not wanted:
+        return {}
+    pts, keys = probe_timeline(path)
+    if wanted[-1] >= len(pts):
+        raise RuntimeError(f"{path.name} has no frame {wanted[-1]}")
+    groups = group_by_keyframe(wanted, keys)
+    left, top, side = center_square(width, height)
+    frame_bytes = side * side * 3
+
+    def read_group(start: int) -> dict[int, np.ndarray]:
+        local = groups[start]
+        expression = "+".join(f"eq(n\\,{index - start})" for index in local)
+        command = [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-ss",
+            f"{float(pts[start]):.6f}",
+            "-i",
+            str(path),
+            "-vf",
+            f"select={expression},crop={side}:{side}:{left}:{top}",
+            "-vsync",
+            "0",
+            "-frames:v",
+            str(len(local)),
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "pipe:1",
+        ]
+        result = subprocess.run(command, capture_output=True)
+        if result.returncode != 0 or len(result.stdout) != frame_bytes * len(local):
+            raise RuntimeError(result.stderr.decode(errors="replace")[-200:])
+        images = {}
+        for offset, index in enumerate(local):
+            raw = result.stdout[offset * frame_bytes : (offset + 1) * frame_bytes]
+            square = np.frombuffer(raw, dtype=np.uint8).reshape(side, side, 3)
+            images[index] = model_frame(square)
+        return images
+
+    try:
+        images = {}
+        with ThreadPoolExecutor(max_workers=min(8, len(groups))) as pool:
+            for part in pool.map(read_group, list(groups)):
+                images.update(part)
+    except RuntimeError:
+        return decode_indices(path, wanted, width, height)
+    if sorted(images) != wanted:
+        return decode_indices(path, wanted, width, height)
+    return images
+
+
 def plan_recording(recording: str, clocks: list[np.ndarray]) -> tuple[list[dict], list[set[int]], float, float]:
     """Timing decisions only. Pixel checks happen after the frames are decoded."""
     start = max(float(clock[0]) for clock in clocks)
@@ -299,6 +418,8 @@ def partial_paths(cache: Path, recording: str) -> tuple[Path, Path]:
 
 
 def partial_is_reusable(saved: dict, files: dict, scan_version: int = SCAN_VERSION) -> bool:
+    if saved.get("reason") in STALE_BLOCK_REASONS:
+        return False
     if saved.get("scan_version") != scan_version or saved.get("status") not in {"ready", "blocked"}:
         return False
     saved_sha = saved.get("sha256") or {}
@@ -315,6 +436,9 @@ def load_partial(cache: Path, recording: str, files: dict) -> dict | None:
         return None
     saved = json.loads(json_path.read_text())
     if not partial_is_reusable(saved, files):
+        stale = json_path.with_name(json_path.stem + ".stale.json")
+        json_path.replace(stale)
+        npz_path.unlink(missing_ok=True)
         return None
     if saved["status"] == "blocked":
         return saved
@@ -355,6 +479,8 @@ def verify_sources(paths: dict[str, Path], files: dict) -> dict[str, str]:
 
 def scan_recording(recording: str, record: dict, videos: Path) -> dict:
     paths = {camera: videos / "recordings" / recording / camera for camera in CAMERAS}
+    for camera in CAMERAS:
+        probe_header(paths[camera])
     digests = verify_sources(paths, record["files"])
     streams = []
     widths = []
@@ -508,6 +634,16 @@ def main() -> None:
             continue
         try:
             found = scan_recording(name, record, args.videos)
+        except SyncSignalError as exc:
+            print(json.dumps({
+                "status": "sync_unresolved",
+                "recording": name,
+                "reason": str(exc),
+                "partial_written": False,
+                "shared_clock_assumed": False,
+                "next": "scripts/diagnose_assembly101_sync.py",
+            }))
+            raise SystemExit(2)
         except StableVideoError as exc:
             payload = {
                 "scan_version": SCAN_VERSION,
