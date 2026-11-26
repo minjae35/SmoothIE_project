@@ -1,0 +1,438 @@
+"""Positive pairs from a held object state.
+
+The half-frame clock is unchanged. A pair is kept only when both cameras are
+inside one stable run after the measured correspondence spread is removed from
+both ends, and the step from one camera's time to the other's does not cross a
+state change. That spread is how far the motion estimate moved on held-out
+windows. It is not an upper bound on the true synchronization error.
+The 4 second negative, the change gate, and the cut gate stay as they are.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from smoothie.data.assembly101 import (
+    CHANGE_FRACTION,
+    CUT_STEP,
+    NEGATIVE_SHIFT,
+    change_fraction,
+    crosses_cut,
+    exact_duplicate,
+    nearest_frame,
+    pair_and_sign,
+    recording_order,
+    state_changed,
+    stratum_of,
+)
+
+
+@dataclass(frozen=True)
+class Run:
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class Overlap:
+    anchor_run: int
+    other_run: int
+    start: float
+    end: float
+
+
+def stable_link(before: np.ndarray | None, after: np.ndarray | None) -> bool:
+    """The existing change and cut gates both say this step stayed in one state."""
+    if before is None or after is None:
+        return False
+    if crosses_cut([before, after]):
+        return False
+    return change_fraction(before, after) < CHANGE_FRACTION
+
+
+def stable_runs(rois: list[np.ndarray | None]) -> list[Run]:
+    runs: list[Run] = []
+    start = 0
+    for index in range(len(rois) - 1):
+        if stable_link(rois[index], rois[index + 1]):
+            continue
+        if index > start:
+            runs.append(Run(start, index))
+        start = index + 1
+    if len(rois) - 1 > start:
+        runs.append(Run(start, len(rois) - 1))
+    return runs
+
+
+def run_interior(times: np.ndarray, run: Run, uncertainty: float) -> tuple[float, float] | None:
+    """Drop both ends by the correspondence spread. This is not a sync-error bound."""
+    start = float(times[run.start]) + uncertainty
+    end = float(times[run.end]) - uncertainty
+    if end < start:
+        return None
+    return start, end
+
+
+def shared_holds(times: np.ndarray, anchor_runs: list[Run], other_runs: list[Run], shift: float, uncertainty: float) -> list[Overlap]:
+    """Overlap of two shrunk runs. shift is the other camera's time minus the anchor time."""
+    holds = []
+    for anchor_index, anchor in enumerate(anchor_runs):
+        anchor_span = run_interior(times, anchor, uncertainty)
+        if anchor_span is None:
+            continue
+        for other_index, other in enumerate(other_runs):
+            other_span = run_interior(times, other, uncertainty)
+            if other_span is None:
+                continue
+            start = max(anchor_span[0], other_span[0] - shift)
+            end = min(anchor_span[1], other_span[1] - shift)
+            if end < start:
+                continue
+            holds.append(Overlap(anchor_index, other_index, start, end))
+    return holds
+
+
+def sample_index(times: np.ndarray, moment: float) -> int | None:
+    if len(times) == 0:
+        return None
+    index = int(np.argmin(np.abs(np.asarray(times, dtype=np.float64) - moment)))
+    if abs(float(times[index]) - moment) > CUT_STEP / 2:
+        return None
+    return index
+
+
+def crosses_state(rois: list[np.ndarray | None], times: np.ndarray, start: float, end: float) -> bool:
+    """True when the step between two times leaves a stable run."""
+    first = sample_index(times, min(start, end))
+    second = sample_index(times, max(start, end))
+    if first is None or second is None:
+        return True
+    return any(not stable_link(rois[index], rois[index + 1]) for index in range(first, second))
+
+
+def hold_at(holds: list[Overlap], moment: float) -> Overlap | None:
+    for hold in holds:
+        if hold.start <= moment <= hold.end:
+            return hold
+    return None
+
+
+def cut_between(rois: list[np.ndarray | None], times: np.ndarray, start: float, end: float) -> bool:
+    if end < start:
+        start, end = end, start
+    cursor = start
+    samples = []
+    while cursor <= end + 1e-9:
+        index = sample_index(times, cursor)
+        if index is None or rois[index] is None:
+            return True
+        samples.append(rois[index])
+        cursor += CUT_STEP
+    return crosses_cut(samples)
+
+
+def negative_ok(
+    anchor_rois: list[np.ndarray | None],
+    other_rois: list[np.ndarray | None],
+    times: np.ndarray,
+    anchor_time: float,
+    other_time: float,
+    sign: int,
+) -> bool:
+    """The existing 4 second negative, read on each camera's own clock."""
+    anchor_future = anchor_time + sign * NEGATIVE_SHIFT
+    other_future = other_time + sign * NEGATIVE_SHIFT
+    current_anchor = sample_index(times, anchor_time)
+    future_anchor = sample_index(times, anchor_future)
+    current_other = sample_index(times, other_time)
+    future_other = sample_index(times, other_future)
+    if None in {current_anchor, future_anchor, current_other, future_other}:
+        return False
+    frames = [anchor_rois[current_anchor], anchor_rois[future_anchor], other_rois[current_other], other_rois[future_other]]
+    if any(frame is None for frame in frames):
+        return False
+    if cut_between(other_rois, times, other_time, other_future):
+        return False
+    return state_changed(frames[0], frames[1], frames[2], frames[3])
+
+
+def duplicate_triplet(
+    anchor_rois: list[np.ndarray | None],
+    other_rois: list[np.ndarray | None],
+    times: np.ndarray,
+    anchor_time: float,
+    other_time: float,
+    sign: int,
+) -> bool:
+    """Same rule as the three-frame duplicate check, applied to the center crops used here."""
+    indexes = [
+        sample_index(times, anchor_time),
+        sample_index(times, other_time),
+        sample_index(times, other_time + sign * NEGATIVE_SHIFT),
+    ]
+    if any(index is None for index in indexes):
+        return True
+    frames = [anchor_rois[indexes[0]], other_rois[indexes[1]], other_rois[indexes[2]]]
+    if any(frame is None for frame in frames):
+        return True
+    return exact_duplicate(frames)
+
+
+def camera_shift(anchor_intercept: float, anchor_slope: float, other_intercept: float, other_slope: float, moment: float) -> tuple[float, float]:
+    """Map a reference-clock second to the two camera clocks and return both times."""
+    anchor_time = moment + anchor_intercept + anchor_slope * moment
+    other_time = moment + other_intercept + other_slope * moment
+    return anchor_time, other_time
+
+
+def _window_usable(row: dict, residual: float) -> bool:
+    return bool(
+        row.get("distinct")
+        and not row.get("saturated")
+        and row.get("offset_seconds") is not None
+        and np.isfinite(residual)
+    )
+
+
+def clock_from_measurement(measured: dict, window: float = 8.0) -> dict | None:
+    """Use the held-out residual where the motion peak is distinct.
+
+    A window without a distinct peak is left unused. It does not invent a
+    tolerance, and it does not erase the windows that do have one. Fewer than
+    two distinct held-out windows leaves the correspondence undefined.
+    """
+    if measured.get("intercept_seconds") is None or measured.get("drift_seconds_per_second") is None:
+        return None
+    held = list(measured.get("validation_windows") or [])
+    residuals = list(measured.get("held_out_residuals") or [])
+    if not held or len(residuals) != len(held):
+        return None
+    good = []
+    excluded = []
+    for row, residual in zip(held, residuals):
+        value = float(residual)
+        if _window_usable(row, value):
+            good.append(abs(value))
+            continue
+        if row.get("center") is not None:
+            center = float(row["center"])
+            excluded.append([center - window / 2.0, center + window / 2.0])
+    if len(good) < 2:
+        return None
+    return {
+        "intercept": float(measured["intercept_seconds"]),
+        "slope": float(measured["drift_seconds_per_second"]),
+        "uncertainty": float(max(good)),
+        "excluded": excluded,
+    }
+
+
+def ambiguity_seconds(lags: np.ndarray, scores: np.ndarray, interval: float, margin: float = 0.05) -> float | None:
+    """How far a nearly equal correlation peak sits from the best lag.
+
+    Peaks within this distance can still be the same sampled state. A rival
+    past one sample means this window does not pick one state.
+    """
+    finite = np.isfinite(scores)
+    if not finite.any():
+        return None
+    peak_index = int(np.nanargmax(scores))
+    if float(scores[peak_index]) < 0.2:
+        return None
+    close = finite & (scores >= float(scores[peak_index]) - margin)
+    spread = float(np.max(np.abs(np.asarray(lags, dtype=np.float64)[close] - float(lags[peak_index]))))
+    return spread * interval
+
+
+def _confirms_state(row: dict) -> bool:
+    ambiguity = row.get("ambiguity_seconds")
+    peak = row.get("peak")
+    return bool(
+        peak is not None
+        and float(peak) >= 0.2
+        and not row.get("saturated")
+        and row.get("offset_seconds") is not None
+        and ambiguity is not None
+        and float(ambiguity) <= CUT_STEP
+    )
+
+
+def clock_from_state_windows(estimate_rows: list[dict], held_rows: list[dict], window: float = 8.0) -> dict | None:
+    """Fit the correspondence on windows that point at one state, and keep their held-out miss."""
+    usable = [row for row in estimate_rows if _confirms_state(row)]
+    if len(usable) < 2:
+        return None
+    times = np.array([row["center"] for row in usable], dtype=np.float64)
+    values = np.array([row["offset_seconds"] for row in usable], dtype=np.float64)
+    design = np.column_stack([np.ones(len(times)), times])
+    intercept, slope = np.linalg.lstsq(design, values, rcond=None)[0]
+    confirming = []
+    excluded = []
+    for row in held_rows:
+        span = [float(row["center"]) - window / 2.0, float(row["center"]) + window / 2.0]
+        if not _confirms_state(row):
+            excluded.append(span)
+            continue
+        residual = abs(float(row["offset_seconds"]) - (float(intercept) + float(slope) * float(row["center"])))
+        confirming.append(max(residual, float(row["ambiguity_seconds"])))
+    if len(confirming) < 2:
+        return None
+    return {
+        "intercept": float(intercept),
+        "slope": float(slope),
+        "uncertainty": float(max(confirming)),
+        "excluded": excluded,
+    }
+
+
+def uncertainty_from_measurement(measured: dict) -> float | None:
+    """Held-out residual of a distinct correspondence. A failed peak leaves this undefined."""
+    clock = clock_from_measurement(measured)
+    if clock is None:
+        return None
+    return float(clock["uncertainty"])
+
+
+def _covered(clock: dict, moment: float) -> bool:
+    for start, end in clock.get("excluded") or []:
+        if start <= moment <= end:
+            return False
+    return True
+
+
+def triplet_candidates(
+    recording: str,
+    times: np.ndarray,
+    rois: list[list[np.ndarray | None]],
+    clocks: list[dict | None],
+) -> dict:
+    """Integer reference-clock seconds whose predetermined pair shares one hold and has a 4 second negative.
+
+    clocks[i] is None when that camera has no measured correspondence.
+    The reference camera uses intercept 0 and slope 0.
+    """
+    runs = [stable_runs(camera) for camera in rois]
+    selected = []
+    rejected_cross_state = 0
+    rejected_negative = 0
+    rejected_duplicate = 0
+    skipped_no_correspondence = 0
+    first = int(np.ceil(float(times[0]) + NEGATIVE_SHIFT))
+    last = int(np.floor(float(times[-1]) - NEGATIVE_SHIFT))
+    for second in range(first, last + 1):
+        stratum = stratum_of(recording, second)
+        pair, sign = pair_and_sign(stratum)
+        anchor, other = pair
+        anchor_clock = clocks[anchor]
+        other_clock = clocks[other]
+        if anchor_clock is None or other_clock is None:
+            skipped_no_correspondence += 1
+            continue
+        if not _covered(anchor_clock, float(second)) or not _covered(other_clock, float(second)):
+            skipped_no_correspondence += 1
+            continue
+        uncertainty = max(float(anchor_clock["uncertainty"]), float(other_clock["uncertainty"]))
+        anchor_time, other_time = camera_shift(
+            float(anchor_clock["intercept"]),
+            float(anchor_clock["slope"]),
+            float(other_clock["intercept"]),
+            float(other_clock["slope"]),
+            float(second),
+        )
+        shift = other_time - anchor_time
+        if crosses_state(rois[anchor], times, float(second), anchor_time) or crosses_state(rois[other], times, float(second), other_time):
+            rejected_cross_state += 1
+            continue
+        holds = shared_holds(times, runs[anchor], runs[other], shift, uncertainty)
+        if hold_at(holds, anchor_time) is None:
+            anchor_run = _run_at(runs[anchor], times, anchor_time)
+            other_run = _run_at(runs[other], times, other_time)
+            if anchor_run is not None and other_run is not None and not _spans_overlap(times, anchor_run, other_run, shift):
+                rejected_cross_state += 1
+            continue
+        if duplicate_triplet(rois[anchor], rois[other], times, anchor_time, other_time, sign):
+            rejected_duplicate += 1
+            continue
+        if not negative_ok(rois[anchor], rois[other], times, anchor_time, other_time, sign):
+            rejected_negative += 1
+            continue
+        selected.append(
+            {
+                "t": second,
+                "stratum": stratum,
+                "anchor": anchor,
+                "other": other,
+                "sign": sign,
+                "anchor_time": anchor_time,
+                "other_time": other_time,
+            }
+        )
+    durations = [[float(times[run.end] - times[run.start]) for run in camera] for camera in runs]
+    return {
+        "selected": selected,
+        "rejected_cross_state": rejected_cross_state,
+        "rejected_negative": rejected_negative,
+        "rejected_duplicate": rejected_duplicate,
+        "skipped_no_correspondence": skipped_no_correspondence,
+        "run_count": [len(camera) for camera in runs],
+        "run_duration_seconds": durations,
+    }
+
+
+def _run_at(runs: list[Run], times: np.ndarray, moment: float) -> Run | None:
+    for run in runs:
+        if float(times[run.start]) <= moment <= float(times[run.end]):
+            return run
+    return None
+
+
+def _spans_overlap(times: np.ndarray, anchor: Run, other: Run, shift: float) -> bool:
+    start = max(float(times[anchor.start]), float(times[other.start]) - shift)
+    end = min(float(times[anchor.end]), float(times[other.end]) - shift)
+    return end >= start
+
+
+def triplet_frame_indices(item: dict, pts: list[np.ndarray]) -> dict:
+    """Frame numbers for the anchor, the positive, and the 4 second negative."""
+    anchor_frame, _anchor_error = nearest_frame(pts[item["anchor"]], float(item["anchor_time"]))
+    positive_frame, _positive_error = nearest_frame(pts[item["other"]], float(item["other_time"]))
+    negative_frame, _negative_error = nearest_frame(
+        pts[item["other"]], float(item["other_time"]) + int(item["sign"]) * NEGATIVE_SHIFT
+    )
+    return {
+        "anchor_frame": int(anchor_frame),
+        "positive_frame": int(positive_frame),
+        "negative_frame": int(negative_frame),
+    }
+
+
+def extra_fit_recordings(ordered_fit: list[str], pilot: str, count: int = 3) -> list[str]:
+    """The next fit recordings in the locked sampling order, after the pilot already scanned."""
+    return [name for name in ordered_fit if name != pilot][:count]
+
+
+def eta_seconds(done: int, total: int, elapsed: float) -> float | None:
+    if done <= 0 or total < done:
+        return None
+    return elapsed * (total - done) / done
+
+
+def progress_bar(done: int, total: int, elapsed: float, width: int = 24) -> str:
+    fraction = 0.0 if total <= 0 else done / total
+    filled = min(width, int(round(width * fraction)))
+    eta = eta_seconds(done, total, elapsed)
+    if eta is None:
+        eta_text = "ETA unknown"
+    else:
+        minutes, seconds = divmod(int(round(eta)), 60)
+        hours, minutes = divmod(minutes, 60)
+        eta_text = f"ETA {hours:d}:{minutes:02d}:{seconds:02d}"
+    return f"[{'#' * filled}{'-' * (width - filled)}] {done}/{total} {eta_text}"
+
+
+def page_rows(rows: list, page_size: int) -> list[list]:
+    if page_size <= 0:
+        raise ValueError("a contact sheet page needs at least one row")
+    return [rows[index : index + page_size] for index in range(0, len(rows), page_size)]
