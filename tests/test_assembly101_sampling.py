@@ -20,7 +20,9 @@ from smoothie.data.assembly101 import (
     change_fraction,
     common_times,
     crosses_cut,
+    diagnostic_coverage,
     diagnostic_times,
+    file_timestamp,
     exact_duplicate,
     exposure_versus_abo,
     frame_interval,
@@ -78,6 +80,13 @@ class SyncTest(unittest.TestCase):
         self.assertAlmostEqual(start, max(float(clock[0]) for clock in clocks))
         self.assertAlmostEqual(end, min(float(clock[-1]) for clock in clocks))
         self.assertAlmostEqual(start, 1.0)
+
+    def test_ffmpeg_seek_uses_file_pts_not_smpte(self):
+        stream = Stream(pts=np.asarray([10.0, 10.0 + 1 / 60]), smpte_start=3661.5)
+        clock = common_times(stream)
+        self.assertAlmostEqual(clock[1], 3661.5 + 1 / 60)
+        self.assertAlmostEqual(file_timestamp(stream, 1), 10.0 + 1 / 60)
+        self.assertGreater(abs(file_timestamp(stream, 1) - clock[1]), 1.0)
 
     def test_nearest_frame_and_positive_gap(self):
         times = np.arange(0, 2, 1 / 60)
@@ -154,6 +163,21 @@ class SelectionTest(unittest.TestCase):
         report = diagnostic_times(eligible)
         self.assertIn("rec-empty", report["empty"])
         self.assertFalse(report["complete"])
+
+    def test_missing_diagnostic_recording_fails_coverage(self):
+        eligible = _eligible(1, 80)
+        report = diagnostic_coverage(["rec-000", "rec-missing"], eligible)
+        self.assertIn("rec-missing", report["missing"])
+        self.assertIn("rec-missing", report["empty"])
+        self.assertFalse(report["complete"])
+        self.assertNotIn("rec-missing", report["recordings"])
+
+    def test_present_diagnostic_recordings_can_pass(self):
+        eligible = _eligible(2, 80)
+        report = diagnostic_coverage(["rec-000", "rec-001"], eligible)
+        self.assertEqual(report["missing"], [])
+        self.assertEqual(report["empty"], [])
+        self.assertTrue(report["complete"])
 
     def test_cameras_are_the_locked_three(self):
         self.assertEqual(CAMERAS, ("C10095_rgb.mp4", "C10119_rgb.mp4", "C10395_rgb.mp4"))

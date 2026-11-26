@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from smoothie.data.assembly101 import REVISION, exposure_versus_abo, triplet_loss  # noqa: E402
+from smoothie.data.assembly101 import DIAGNOSTIC_RECORDINGS, REVISION, exposure_versus_abo, triplet_loss  # noqa: E402
 
 OUT = ROOT / "outputs" / "smoothie_analysis" / "assembly101_train"
 
@@ -34,7 +34,10 @@ def quality_gate(cache: Path) -> dict:
     allowed = bool(
         report.get("revision") == REVISION
         and report.get("fit_complete")
-        and report.get("diagnostic_complete")
+        and report.get("diagnostic_complete") is True
+        and report.get("diagnostic_missing") == []
+        and report.get("diagnostic_empty") == []
+        and report.get("diagnostic_expected") == DIAGNOSTIC_RECORDINGS
         and report.get("timecode_mask_verified")
         and failures is not None
         and confirmed is not None

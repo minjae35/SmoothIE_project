@@ -18,6 +18,7 @@ EDGE_SECONDS = 4.0
 NEGATIVE_SHIFT = 4.0
 FIT_QUOTA = 16_000
 DIAGNOSTIC_PER_RECORDING = 32
+DIAGNOSTIC_RECORDINGS = 32
 STRATA = 12
 ROI_SIZE = 64
 CHANGE_LEVEL = 12.0 / 255.0
@@ -61,6 +62,13 @@ def common_times(stream: Stream) -> np.ndarray:
     if np.any(np.diff(stream.pts) <= 0):
         raise ValueError("PTS is not strictly increasing")
     return stream.smpte_start + (stream.pts - stream.pts[0])
+
+
+def file_timestamp(stream: Stream, index: int) -> float:
+    """Container PTS for FFmpeg. The SMPTE common clock is not a seek time."""
+    if index < 0 or index >= len(stream.pts):
+        raise IndexError("frame index is outside the probed PTS")
+    return float(stream.pts[int(index)])
 
 
 def frame_interval(times: np.ndarray) -> float:
@@ -226,6 +234,20 @@ def diagnostic_times(eligible: dict[str, dict[int, int]], seed: int = 0) -> dict
     return {"recordings": per_recording, "empty": empty, "complete": not empty}
 
 
+def diagnostic_coverage(expected: list[str], eligible: dict[str, dict[int, int]], seed: int = 0) -> dict:
+    """A missing diagnostic recording is empty coverage and cannot pass."""
+    present = {name: eligible[name] for name in expected if name in eligible}
+    report = diagnostic_times(present, seed)
+    missing = [name for name in expected if name not in eligible]
+    empty = list(report["empty"]) + missing
+    return {
+        "recordings": report["recordings"],
+        "empty": empty,
+        "missing": missing,
+        "complete": bool(expected) and not empty,
+    }
+
+
 def triplet_loss(anchor, positive, negative):
     """T = mean hinge(0.10 + d(a,p) - d(a,n)) on unit CLS rows. All three branches receive gradient."""
     import torch
@@ -238,7 +260,7 @@ def triplet_loss(anchor, positive, negative):
     return torch.relu(MARGIN + distance_positive - distance_negative).mean()
 
 
-def cache_bytes(fit: int = FIT_QUOTA, diagnostic_recordings: int = 32, review: int = 100) -> int:
+def cache_bytes(fit: int = FIT_QUOTA, diagnostic_recordings: int = DIAGNOSTIC_RECORDINGS, review: int = 100) -> int:
     """Unique 224 RGB frames to copy to the instance. Not the source videos."""
     frames = fit * 3 + diagnostic_recordings * DIAGNOSTIC_PER_RECORDING * 3 + review
     return frames * CROP * CROP * 3
