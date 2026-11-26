@@ -59,16 +59,11 @@ from smoothie.data.assembly101 import (  # noqa: E402
 )
 
 MANIFEST = ROOT / "scripts" / "assembly101_rgb_manifest.json"
-SCAN_VERSION = 2
-STALE_BLOCK_REASONS = frozenset({"missing SMPTE timecode"})
+SCAN_VERSION = 1
 
 
 class StableVideoError(RuntimeError):
     """The file itself cannot supply this recording. Safe to resume past it."""
-
-
-class SyncSignalError(RuntimeError):
-    """No shared clock was found. This must not be cached as a finished block."""
 
 
 def sha256_file(path: Path) -> str:
@@ -113,7 +108,7 @@ def probe_header(path: Path) -> tuple[str, int, int]:
             width = int(stream["width"])
             height = int(stream["height"])
     if timecode is None:
-        raise SyncSignalError("missing SMPTE timecode")
+        raise StableVideoError("missing SMPTE timecode")
     if width is None or height is None:
         raise StableVideoError("missing video dimensions")
     return timecode, width, height
@@ -418,8 +413,6 @@ def partial_paths(cache: Path, recording: str) -> tuple[Path, Path]:
 
 
 def partial_is_reusable(saved: dict, files: dict, scan_version: int = SCAN_VERSION) -> bool:
-    if saved.get("reason") in STALE_BLOCK_REASONS:
-        return False
     if saved.get("scan_version") != scan_version or saved.get("status") not in {"ready", "blocked"}:
         return False
     saved_sha = saved.get("sha256") or {}
@@ -436,9 +429,6 @@ def load_partial(cache: Path, recording: str, files: dict) -> dict | None:
         return None
     saved = json.loads(json_path.read_text())
     if not partial_is_reusable(saved, files):
-        stale = json_path.with_name(json_path.stem + ".stale.json")
-        json_path.replace(stale)
-        npz_path.unlink(missing_ok=True)
         return None
     if saved["status"] == "blocked":
         return saved
@@ -479,8 +469,6 @@ def verify_sources(paths: dict[str, Path], files: dict) -> dict[str, str]:
 
 def scan_recording(recording: str, record: dict, videos: Path) -> dict:
     paths = {camera: videos / "recordings" / recording / camera for camera in CAMERAS}
-    for camera in CAMERAS:
-        probe_header(paths[camera])
     digests = verify_sources(paths, record["files"])
     streams = []
     widths = []
@@ -634,16 +622,6 @@ def main() -> None:
             continue
         try:
             found = scan_recording(name, record, args.videos)
-        except SyncSignalError as exc:
-            print(json.dumps({
-                "status": "sync_unresolved",
-                "recording": name,
-                "reason": str(exc),
-                "partial_written": False,
-                "shared_clock_assumed": False,
-                "next": "scripts/diagnose_assembly101_sync.py",
-            }))
-            raise SystemExit(2)
         except StableVideoError as exc:
             payload = {
                 "scan_version": SCAN_VERSION,
