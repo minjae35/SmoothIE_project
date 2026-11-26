@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +28,6 @@ from measure_assembly101_visual_sync import (  # noqa: E402
     WINDOW,
     correlate_lag,
     frame_energies,
-    measure_pair,
     place_on_grid,
     probe_size,
     refine_peak,
@@ -88,12 +88,74 @@ def probe_presentation_pts(path: Path) -> np.ndarray:
     return pts
 
 
-def decode_center(path: Path, width: int, height: int, count: int) -> np.ndarray:
+def select_hwaccel(listed: set[str], pixels_match: bool) -> list[str]:
+    """Mac VideoToolbox is used only when a short clip matches the software decoder."""
+    if "videotoolbox" in listed and pixels_match:
+        return ["-hwaccel", "videotoolbox"]
+    return []
+
+
+def ffmpeg_hwaccels() -> set[str]:
+    result = subprocess.run(["ffmpeg", "-hide_banner", "-hwaccels"], capture_output=True, text=True, check=False)
+    return {line.strip() for line in result.stdout.splitlines() if line.strip() and "Hardware" not in line}
+
+
+def videotoolbox_matches(path: Path, frames: int = 30) -> bool:
+    """True when the hardware decoder writes the same center frames as software."""
+    width, height = probe_size(path)
+    left, top, side = center_square(width, height)
+    vf = f"crop={side}:{side}:{left}:{top},scale=64:64,format=gray"
+
+    def read(prefix: list[str]) -> bytes | None:
+        command = [
+            "ffmpeg",
+            "-v",
+            "error",
+            *prefix,
+            "-i",
+            str(path),
+            "-vf",
+            vf,
+            "-frames:v",
+            str(frames),
+            "-vsync",
+            "0",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "gray",
+            "pipe:1",
+        ]
+        result = subprocess.run(command, capture_output=True)
+        if result.returncode != 0 or len(result.stdout) != frames * 64 * 64:
+            return None
+        return result.stdout
+
+    software = read([])
+    hardware = read(["-hwaccel", "videotoolbox"])
+    return software is not None and software == hardware
+
+
+_DECODER_PREFIX: list[str] | None = None
+
+
+def decoder_prefix(sample: Path) -> list[str]:
+    """Pick a decoder once. CUDA is left unused: it did not speed up this filter and is not on a Mac."""
+    global _DECODER_PREFIX
+    if _DECODER_PREFIX is None:
+        listed = ffmpeg_hwaccels()
+        matches = videotoolbox_matches(sample) if "videotoolbox" in listed else False
+        _DECODER_PREFIX = select_hwaccel(listed, matches)
+    return list(_DECODER_PREFIX)
+
+
+def decode_center(path: Path, width: int, height: int, count: int, prefix: list[str] | None = None) -> np.ndarray:
     left, top, side = center_square(width, height)
     command = [
         "ffmpeg",
         "-v",
         "error",
+        *(prefix or []),
         "-i",
         str(path),
         "-vf",
@@ -169,15 +231,6 @@ def state_rows(reference: np.ndarray, other: np.ndarray, interval: float, span: 
     return rows
 
 
-def json_number(value) -> float | None:
-    if value is None:
-        return None
-    number = float(value)
-    if not np.isfinite(number):
-        return None
-    return number
-
-
 def duration_summary(values: list[float]) -> dict:
     array = np.asarray(values, dtype=np.float64)
     if array.size == 0:
@@ -199,53 +252,55 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
 
     started = time.perf_counter()
     folder = videos / "recordings" / recording
-    loaded = []
-    for camera in CAMERAS:
+
+    def load_camera(camera: str) -> dict:
         path = folder / camera
         if not path.exists():
             raise SystemExit(f"video is missing: {path}")
         width, height = probe_size(path)
-        say(f"reading timestamps {camera}")
         pts = probe_presentation_pts(path)
         if np.any(np.diff(pts) <= 0):
             raise SystemExit(f"PTS is not strictly increasing: {path}")
-        loaded.append(
-            {
-                "camera": camera,
-                "path": path,
-                "width": width,
-                "height": height,
-                "pts": pts,
-                "interval": frame_interval(pts),
-            }
-        )
+        return {
+            "camera": camera,
+            "path": path,
+            "width": width,
+            "height": height,
+            "pts": pts,
+            "interval": frame_interval(pts),
+        }
+
+    say("reading timestamps")
+    with ThreadPoolExecutor(max_workers=len(CAMERAS)) as pool:
+        loaded = list(pool.map(load_camera, CAMERAS))
     interval = min(item["interval"] for item in loaded)
     end = min(float(item["pts"][-1]) for item in loaded)
     times = np.arange(0.0, end, CUT_STEP)
-    motions = []
-    rois = []
-    decode_seconds = []
-    for item in loaded:
-        say(f"decoding center {item['camera']}")
+    prefix = decoder_prefix(loaded[0]["path"])
+
+    def decode_camera(item: dict) -> tuple[np.ndarray, list[np.ndarray | None], float]:
         decode_started = time.perf_counter()
-        frames = decode_center(item["path"], item["width"], item["height"], len(item["pts"]))
-        decode_seconds.append(time.perf_counter() - decode_started)
+        frames = decode_center(item["path"], item["width"], item["height"], len(item["pts"]), prefix)
         energy = np.full(len(item["pts"]), np.nan)
         energy[1:] = frame_energies(frames)
         steps = int(np.floor(float(item["pts"][-1]) / interval)) + 1
-        motions.append(place_on_grid(item["pts"], energy, interval, steps))
-        rois.append(sample_rois(frames, item["pts"], times))
-        del frames
+        motion = place_on_grid(item["pts"], energy, interval, steps)
+        roi = sample_rois(frames, item["pts"], times)
+        return motion, roi, time.perf_counter() - decode_started
+
+    say("decoding three cameras")
+    with ThreadPoolExecutor(max_workers=len(CAMERAS)) as pool:
+        decoded = list(pool.map(decode_camera, loaded))
+    motions = [item[0] for item in decoded]
+    rois = [item[1] for item in decoded]
+    decode_seconds = [item[2] for item in decoded]
     length = min(len(series) for series in motions)
     clocks: list[dict | None] = [{"intercept": 0.0, "slope": 0.0, "uncertainty": 0.0, "excluded": []}, None, None]
     measured_pairs = []
     for index, item in enumerate(loaded[1:], start=1):
         say(f"measuring correspondence {item['camera']}")
-        series_reference = motions[0][:length]
-        series_other = motions[index][:length]
-        measured = measure_pair(series_reference, series_other, interval, ESTIMATE, VALIDATE, max_lag_seconds=MAX_LAG_SECONDS)
-        estimate_rows = state_rows(series_reference, series_other, interval, ESTIMATE)
-        held_rows = state_rows(series_reference, series_other, interval, VALIDATE)
+        estimate_rows = state_rows(motions[0][:length], motions[index][:length], interval, ESTIMATE)
+        held_rows = state_rows(motions[0][:length], motions[index][:length], interval, VALIDATE)
         clock = clock_from_state_windows(estimate_rows, held_rows)
         if clock is not None:
             clocks[index] = clock
@@ -253,14 +308,9 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
             {
                 "camera": item["camera"],
                 "reference": loaded[0]["camera"],
-                "offset_seconds": None if measured["intercept_seconds"] is None else float(measured["intercept_seconds"]),
-                "drift_seconds_per_second": None if measured["drift_seconds_per_second"] is None else float(measured["drift_seconds_per_second"]),
-                "held_out_max_abs_seconds": None if measured["held_out"]["max_abs"] is None else float(measured["held_out"]["max_abs"]),
-                "half_interval_seconds": float(measured["held_out"]["limit"]),
-                "meets_existing_timing_rule": bool(measured["passed"]),
-                "reason": measured["reason"],
                 "correspondence_spread_seconds": None if clock is None else clock["uncertainty"],
                 "correspondence_spread_is_sync_error_bound": False,
+                "meets_existing_timing_rule": False,
                 "state_offset_seconds": None if clock is None else clock["intercept"],
                 "state_drift_seconds_per_second": None if clock is None else clock["slope"],
                 "state_excluded_ranges": [] if clock is None else clock["excluded"],

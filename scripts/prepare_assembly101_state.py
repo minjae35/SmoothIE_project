@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -112,29 +113,48 @@ def scan_names(recordings: dict[str, dict], recording: str | None, check_fit: bo
     return recording_order(list(recordings))
 
 
-def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list[str]) -> tuple[dict[str, dict], int]:
+def scan_job(spec: tuple) -> dict:
+    """One recording in a worker process. The three cameras are decoded together."""
+    videos, cache, name, record = spec
+    found = scan_recording(Path(videos), name)
+    return save_partial(Path(cache), record, found)
+
+
+def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list[str], workers: int = 1) -> tuple[dict[str, dict], int]:
+    """Scan recordings. workers=1 keeps a single disk stream group for an external hard disk."""
+    if workers < 1:
+        raise ValueError("workers must be at least 1")
     scanned: dict[str, dict] = {}
     resumed = 0
+    pending = []
     started = time.perf_counter()
     total = len(names)
-    for done, name in enumerate(names, start=1):
-        record = recordings[name]
-        loaded = load_partial(cache, name, record["files"])
-        if loaded is not None:
-            scanned[name] = loaded
-            resumed += 1
-            print(progress_bar(done, total, time.perf_counter() - started), "resumed", name, loaded["selected_triplets"], flush=True)
+    done = 0
+    for name in names:
+        loaded = load_partial(cache, name, recordings[name]["files"])
+        if loaded is None:
+            pending.append(name)
             continue
-        found = scan_recording(videos, name, log=lambda message: print(" ", message, flush=True))
-        saved = save_partial(cache, record, found)
-        scanned[name] = saved
-        print(
-            progress_bar(done, total, time.perf_counter() - started),
-            "scanned",
-            name,
-            saved["selected_triplets"],
-            flush=True,
-        )
+        scanned[name] = loaded
+        resumed += 1
+        done += 1
+        print(progress_bar(done, total, time.perf_counter() - started), "resumed", name, loaded["selected_triplets"], flush=True)
+    if workers == 1:
+        for name in pending:
+            found = scan_recording(videos, name, log=lambda message: print(" ", message, flush=True))
+            saved = save_partial(cache, recordings[name], found)
+            scanned[name] = saved
+            done += 1
+            print(progress_bar(done, total, time.perf_counter() - started), "scanned", name, saved["selected_triplets"], flush=True)
+        return scanned, resumed
+    specs = [(str(videos), str(cache), name, recordings[name]) for name in pending]
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(scan_job, spec) for spec in specs]
+        for future in as_completed(futures):
+            saved = future.result()
+            scanned[saved["recording"]] = saved
+            done += 1
+            print(progress_bar(done, total, time.perf_counter() - started), "scanned", saved["recording"], saved["selected_triplets"], flush=True)
     return scanned, resumed
 
 
@@ -202,6 +222,7 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--recording", default=None)
     parser.add_argument("--check-fit", action="store_true", help="Scan the three fit recordings that follow the pilot in the locked order.")
+    parser.add_argument("--workers", type=int, default=1, help="Recordings at once. Keep 1 on an external hard disk; each recording already decodes its three cameras together.")
     args = parser.parse_args()
     if args.recording is not None and args.check_fit:
         raise SystemExit("choose one recording or the predetermined fit check, not both")
@@ -209,7 +230,7 @@ def main() -> None:
     recordings = grouped(manifest)
     names = scan_names(recordings, args.recording, args.check_fit)
     started = time.perf_counter()
-    scanned, resumed = scan_all(args.videos, args.cache, recordings, names)
+    scanned, resumed = scan_all(args.videos, args.cache, recordings, names, args.workers)
     elapsed = time.perf_counter() - started
     if args.recording is not None or args.check_fit:
         summary = {

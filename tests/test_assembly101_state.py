@@ -238,6 +238,14 @@ class StableStateTests(unittest.TestCase):
         claimed["correspondence_spread_is_sync_error_bound"] = True
         self.assertFalse(prepare.partial_reusable(claimed, files))
 
+    def test_videotoolbox_is_used_only_when_its_frames_match(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from pilot_assembly101_state import select_hwaccel
+
+        self.assertEqual(select_hwaccel({"videotoolbox", "cuda"}, True), ["-hwaccel", "videotoolbox"])
+        self.assertEqual(select_hwaccel({"videotoolbox"}, False), [])
+        self.assertEqual(select_hwaccel({"cuda"}, True), [])
+
 
 if __name__ == "__main__":
     unittest.main()
