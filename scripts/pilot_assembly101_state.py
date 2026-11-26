@@ -243,6 +243,35 @@ def duration_summary(values: list[float]) -> dict:
     }
 
 
+def _unusable_scan(recording: str, loaded: list[dict], elapsed: float) -> dict:
+    """A recording that cannot support the held-out correspondence contributes no triplets."""
+    return {
+        "recording": recording,
+        "time_axis": "each camera's own PTS, shifted by the measured correspondence",
+        "correspondence_spread_is_sync_error_bound": False,
+        "prior_precise_sync": PRIOR_PRECISE_SYNC,
+        "remeasured_correspondence": [],
+        "estimate_range": list(ESTIMATE),
+        "validation_range": list(VALIDATE),
+        "sample_step_seconds": CUT_STEP,
+        "stable_runs": [{"count": 0, "median_seconds": None, "max_seconds": None, "total_seconds": 0.0} for _ in loaded],
+        "cameras_without_correspondence": [item["camera"] for item in loaded],
+        "selected_triplets": 0,
+        "strata_with_a_triplet": [],
+        "rejected_cross_state": 0,
+        "rejected_negative": 0,
+        "rejected_duplicate": 0,
+        "skipped_no_correspondence": 0,
+        "triplets": [],
+        "width": [item["width"] for item in loaded],
+        "height": [item["height"] for item in loaded],
+        "decode_seconds": [],
+        "elapsed_seconds": elapsed,
+        "training_allowed": False,
+        "meets_existing_timing_rule": False,
+    }
+
+
 def scan_recording(videos: Path, recording: str, log=None) -> dict:
     """Scan one recording. The correspondence spread is not a bound on the true sync error."""
 
@@ -259,7 +288,7 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
             raise SystemExit(f"video is missing: {path}")
         width, height = probe_size(path)
         pts = probe_presentation_pts(path)
-        if np.any(np.diff(pts) <= 0):
+        if len(pts) >= 2 and np.any(np.diff(pts) <= 0):
             raise SystemExit(f"PTS is not strictly increasing: {path}")
         return {
             "camera": camera,
@@ -267,13 +296,17 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
             "width": width,
             "height": height,
             "pts": pts,
-            "interval": frame_interval(pts),
+            "interval": frame_interval(pts) if len(pts) >= 2 else float("nan"),
         }
 
     say("reading timestamps")
     with ThreadPoolExecutor(max_workers=len(CAMERAS)) as pool:
         loaded = list(pool.map(load_camera, CAMERAS))
+    if any(len(item["pts"]) < 2 for item in loaded):
+        return _unusable_scan(recording, loaded, time.perf_counter() - started)
     interval = min(item["interval"] for item in loaded)
+    if not np.isfinite(interval) or interval <= 0:
+        return _unusable_scan(recording, loaded, time.perf_counter() - started)
     end = min(float(item["pts"][-1]) for item in loaded)
     times = np.arange(0.0, end, CUT_STEP)
     prefix = decoder_prefix(loaded[0]["path"])

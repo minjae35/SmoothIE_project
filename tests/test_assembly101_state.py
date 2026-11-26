@@ -1,4 +1,6 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -6,6 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from smoothie.data.assembly101 import stratum_of
 from smoothie.data.assembly101_state import (
     ambiguity_seconds,
     camera_shift,
@@ -221,22 +224,36 @@ class StableStateTests(unittest.TestCase):
         import prepare_assembly101_state as prepare
 
         files = {"C10095_rgb.mp4": {"sha256": "abc", "bytes": 3}}
+        stats = {"C10095_rgb.mp4": {"bytes": 3, "mtime_ns": 5}}
         saved = {
             "scan_version": prepare.STATE_SCAN_VERSION,
             "status": "ready",
+            "recording": "rec",
+            "role": "fit",
+            "sources_verified": True,
+            "source_stat": stats,
             "correspondence_spread_is_sync_error_bound": False,
             "sha256": {"C10095_rgb.mp4": "abc"},
             "bytes": {"C10095_rgb.mp4": 3},
             "triplets": [],
             "eligible": {},
+            "selected_triplets": 0,
         }
-        self.assertTrue(prepare.partial_reusable(saved, files))
+        self.assertTrue(prepare.partial_reusable(saved, files, "fit", stats))
         changed = dict(saved)
         changed["sha256"] = {"C10095_rgb.mp4": "other"}
-        self.assertFalse(prepare.partial_reusable(changed, files))
+        self.assertFalse(prepare.partial_reusable(changed, files, "fit", stats))
         claimed = dict(saved)
         claimed["correspondence_spread_is_sync_error_bound"] = True
-        self.assertFalse(prepare.partial_reusable(claimed, files))
+        self.assertFalse(prepare.partial_reusable(claimed, files, "fit", stats))
+        touched = {"C10095_rgb.mp4": {"bytes": 3, "mtime_ns": 9}}
+        self.assertFalse(prepare.partial_reusable(saved, files, "fit", touched))
+        self.assertFalse(prepare.partial_reusable(saved, files, "diagnostic", stats))
+        broken = dict(saved)
+        broken["triplets"] = [{"t": 10, "stratum": 99, "anchor": 0, "other": 1, "sign": 1, "anchor_frame": 1, "positive_frame": 1, "negative_frame": 1}]
+        broken["eligible"] = {"10": 99}
+        broken["selected_triplets"] = 1
+        self.assertFalse(prepare.partial_reusable(broken, files, "fit", stats))
 
     def test_videotoolbox_is_used_only_when_its_frames_match(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -252,6 +269,54 @@ class StableStateTests(unittest.TestCase):
 
         groups = group_by_keyframe([0, 10, 250, 499, 500], [0, 250, 500])
         self.assertEqual(groups, {0: [0, 10], 250: [250, 499], 500: [500]})
+
+    def test_a_short_recording_adds_no_triplets(self):
+        times = np.arange(0.0, 2.0, 0.25)
+        rois = [[np.zeros((4, 4)) for _ in times] for _ in range(3)]
+        clocks = [{"intercept": 0.0, "slope": 0.0, "uncertainty": 0.0, "excluded": []} for _ in range(3)]
+        result = triplet_candidates("rec", times, rois, clocks)
+        self.assertEqual(result["selected"], [])
+        empty = triplet_candidates("rec", np.asarray([]), rois, clocks)
+        self.assertEqual(empty["selected"], [])
+
+    def test_quality_gate_recomputes_permission_instead_of_trusting_the_file(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from train_assembly101 import quality_gate
+        from smoothie.data.assembly101 import DIAGNOSTIC_RECORDINGS, REVISION
+
+        report = {
+            "revision": REVISION,
+            "training_allowed": False,
+            "fit_complete": True,
+            "diagnostic_complete": True,
+            "diagnostic_missing": [],
+            "diagnostic_empty": [],
+            "diagnostic_expected": DIAGNOSTIC_RECORDINGS,
+            "timecode_mask_verified": True,
+            "human_review": {"sync_visibility_failures": 0, "state_difference_confirmed": 80},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            (cache / "quality_report.json").write_text(json.dumps(report))
+            self.assertTrue(quality_gate(cache)["training_allowed"])
+            report["training_allowed"] = True
+            report["timecode_mask_verified"] = False
+            (cache / "quality_report.json").write_text(json.dumps(report))
+            self.assertFalse(quality_gate(cache)["training_allowed"])
+
+    def test_frame_index_keeps_the_selected_order_and_slots(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import prepare_assembly101_state as prepare
+
+        fit = [{"recording": "a", "t": 8, "stratum": stratum_of("a", 8)}]
+        diagnostic = {"recordings": {"b": [{"recording": "b", "t": 12, "stratum": stratum_of("b", 12)}]}}
+        index = [
+            {"split": "fit", "recording": "a", "t": 8, "stratum": fit[0]["stratum"], "frames": [0, 1, 2]},
+            {"split": "diagnostic", "recording": "b", "t": 12, "stratum": diagnostic["recordings"]["b"][0]["stratum"], "frames": [3, 4, 5]},
+        ]
+        self.assertTrue(prepare.index_matches(index, fit, diagnostic))
+        swapped = [dict(index[0], frames=[0, 1, 4]), index[1]]
+        self.assertFalse(prepare.index_matches(swapped, fit, diagnostic))
 
 
 if __name__ == "__main__":

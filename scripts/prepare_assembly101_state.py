@@ -22,15 +22,23 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from pilot_assembly101_state import RECORDING, scan_recording  # noqa: E402
-from prepare_assembly101_rgb import decode_indices, decode_indices_sparse, grouped, load_manifest, model_frame  # noqa: E402
+from prepare_assembly101_rgb import (  # noqa: E402
+    decode_indices,
+    decode_indices_sparse,
+    grouped,
+    load_manifest,
+    verify_sources,
+)
 from smoothie.data.assembly101 import (  # noqa: E402
     CAMERAS,
     DIAGNOSTIC_RECORDINGS,
     FIT_QUOTA,
     REVISION,
     diagnostic_coverage,
+    pair_and_sign,
     recording_order,
     select_times,
+    stratum_of,
 )
 from smoothie.data.assembly101_state import extra_fit_recordings, progress_bar  # noqa: E402
 
@@ -43,27 +51,71 @@ def partial_path(cache: Path, recording: str) -> Path:
     return cache / "state_partial" / f"{recording}.json"
 
 
-def partial_reusable(saved: dict, files: dict) -> bool:
+def source_stat(videos: Path, recording: str) -> dict[str, dict] | None:
+    stats = {}
+    for camera in CAMERAS:
+        path = videos / "recordings" / recording / camera
+        if not path.exists():
+            return None
+        info = path.stat()
+        stats[camera] = {"bytes": int(info.st_size), "mtime_ns": int(info.st_mtime_ns)}
+    return stats
+
+
+def partial_reusable(saved: dict, files: dict, role: str, stats: dict | None) -> bool:
     if saved.get("scan_version") != STATE_SCAN_VERSION or saved.get("status") != "ready":
+        return False
+    if saved.get("sources_verified") is not True or saved.get("role") != role:
         return False
     if saved.get("correspondence_spread_is_sync_error_bound") is not False:
         return False
+    if stats is None:
+        return False
     saved_sha = saved.get("sha256") or {}
     saved_bytes = saved.get("bytes") or {}
+    saved_stat = saved.get("source_stat") or {}
     for camera, row in files.items():
         if saved_sha.get(camera) != row["sha256"] or saved_bytes.get(camera) != row["bytes"]:
             return False
-    if "triplets" not in saved or "eligible" not in saved:
+        current = stats.get(camera) or {}
+        recorded = saved_stat.get(camera) or {}
+        if current.get("bytes") != row["bytes"] or current.get("mtime_ns") != recorded.get("mtime_ns"):
+            return False
+    triplets = saved.get("triplets")
+    eligible = saved.get("eligible")
+    if not isinstance(triplets, list) or not isinstance(eligible, dict):
         return False
+    if saved.get("selected_triplets") != len(triplets):
+        return False
+    if set(eligible) != {str(item.get("t")) for item in triplets}:
+        return False
+    recording = saved.get("recording")
+    for item in triplets:
+        try:
+            second = int(item["t"])
+            stratum = int(item["stratum"])
+            pair, sign = pair_and_sign(stratum)
+        except (KeyError, TypeError, ValueError):
+            return False
+        if stratum != stratum_of(recording, second) or int(eligible[str(second)]) != stratum:
+            return False
+        if (item.get("anchor"), item.get("other"), item.get("sign")) != (pair[0], pair[1], sign):
+            return False
+        for key in ("anchor_frame", "positive_frame", "negative_frame"):
+            if not isinstance(item.get(key), int) or item[key] < 0:
+                return False
     return True
 
 
-def load_partial(cache: Path, recording: str, files: dict) -> dict | None:
+def load_partial(cache: Path, recording: str, record: dict, videos: Path) -> dict | None:
     path = partial_path(cache, recording)
     if not path.exists():
         return None
-    saved = json.loads(path.read_text())
-    if not partial_reusable(saved, files):
+    try:
+        saved = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        saved = None
+    if saved is None or not partial_reusable(saved, record["files"], record["role"], source_stat(videos, recording)):
         stale = path.with_name(path.stem + ".stale.json")
         path.replace(stale)
         return None
@@ -71,12 +123,14 @@ def load_partial(cache: Path, recording: str, files: dict) -> dict | None:
     return saved
 
 
-def save_partial(cache: Path, record: dict, scanned: dict) -> dict:
+def save_partial(cache: Path, record: dict, scanned: dict, stats: dict) -> dict:
     payload = {
         "scan_version": STATE_SCAN_VERSION,
         "status": "ready",
         "recording": scanned["recording"],
         "role": record["role"],
+        "sources_verified": True,
+        "source_stat": stats,
         "sha256": {camera: record["files"][camera]["sha256"] for camera in CAMERAS},
         "bytes": {camera: record["files"][camera]["bytes"] for camera in CAMERAS},
         "width": scanned["width"],
@@ -116,8 +170,11 @@ def scan_names(recordings: dict[str, dict], recording: str | None, check_fit: bo
 def scan_job(spec: tuple) -> dict:
     """One recording in a worker process. The three cameras are decoded together."""
     videos, cache, name, record = spec
-    found = scan_recording(Path(videos), name)
-    return save_partial(Path(cache), record, found)
+    videos = Path(videos)
+    paths = {camera: videos / "recordings" / name / camera for camera in CAMERAS}
+    verify_sources(paths, record["files"])
+    found = scan_recording(videos, name)
+    return save_partial(Path(cache), record, found, source_stat(videos, name))
 
 
 def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list[str], workers: int = 1) -> tuple[dict[str, dict], int]:
@@ -131,7 +188,7 @@ def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list
     total = len(names)
     done = 0
     for name in names:
-        loaded = load_partial(cache, name, recordings[name]["files"])
+        loaded = load_partial(cache, name, recordings[name], videos)
         if loaded is None:
             pending.append(name)
             continue
@@ -141,8 +198,10 @@ def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list
         print(progress_bar(done, total, time.perf_counter() - started), "resumed", name, loaded["selected_triplets"], flush=True)
     if workers == 1:
         for name in pending:
+            paths = {camera: videos / "recordings" / name / camera for camera in CAMERAS}
+            verify_sources(paths, recordings[name]["files"])
             found = scan_recording(videos, name, log=lambda message: print(" ", message, flush=True))
-            saved = save_partial(cache, recordings[name], found)
+            saved = save_partial(cache, recordings[name], found, source_stat(videos, name))
             scanned[name] = saved
             done += 1
             print(progress_bar(done, total, time.perf_counter() - started), "scanned", name, saved["selected_triplets"], flush=True)
@@ -156,6 +215,30 @@ def scan_all(videos: Path, cache: Path, recordings: dict[str, dict], names: list
             done += 1
             print(progress_bar(done, total, time.perf_counter() - started), "scanned", saved["recording"], saved["selected_triplets"], flush=True)
     return scanned, resumed
+
+
+def index_matches(index: list[dict], fit_rows: list[dict], diagnostic: dict) -> bool:
+    """The stored rows are the selected triplets, in that order, with three distinct frame slots."""
+    fit_index = [row for row in index if row.get("split") == "fit"]
+    if [(row["recording"], row["t"], row["stratum"]) for row in fit_index] != [
+        (row["recording"], row["t"], row["stratum"]) for row in fit_rows
+    ]:
+        return False
+    diagnostic_rows = []
+    for name, rows in diagnostic["recordings"].items():
+        for row in rows:
+            diagnostic_rows.append((name, row["t"], row["stratum"]))
+    diagnostic_index = [row for row in index if row.get("split") == "diagnostic"]
+    if [(row["recording"], row["t"], row["stratum"]) for row in diagnostic_index] != diagnostic_rows:
+        return False
+    if any(row.get("split") not in {"fit", "diagnostic"} for row in index):
+        return False
+    slots = []
+    for row in index:
+        if row["stratum"] != stratum_of(row["recording"], int(row["t"])) or len(row.get("frames") or []) != 3:
+            return False
+        slots.extend(row["frames"])
+    return slots == list(range(len(slots)))
 
 
 def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list[dict], diagnostic: dict, scanned: dict[str, dict], full_extract: bool = False) -> int:
@@ -201,7 +284,7 @@ def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list
             decoded = list(pool.map(read_camera, range(3)))
         for plan in group:
             for camera_index, frame_index, slot in zip(plan["cameras"], plan["picks"], plan["slots"]):
-                frames[slot] = model_frame(decoded[camera_index][frame_index])
+                frames[slot] = decoded[camera_index][frame_index]
     index = []
     for plan in plans:
         row = plan["row"]
@@ -216,6 +299,7 @@ def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list
             }
         )
     frames.flush()
+    del frames
     (cache / "frame_index.json").write_text(json.dumps(index) + "\n")
     return cursor
 
@@ -289,10 +373,19 @@ def main() -> None:
         report["frames_written"] = extract_selected(
             args.videos, args.cache, recordings, fit["selected"], diagnostic, scanned, args.full_extract
         )
-        review = [{"recording": row["recording"], "t": row["t"], "stratum": row["stratum"]} for row in fit["selected"][:100]]
-        (args.cache / "human_review_sheet.json").write_text(
-            json.dumps({"triplets": review, "sync_visibility_failures_max": 5, "state_difference_confirmed_min": 80}, indent=2) + "\n"
-        )
+        index = json.loads((args.cache / "frame_index.json").read_text())
+        if not index_matches(index, fit["selected"], diagnostic):
+            report["fit_complete"] = False
+            report["stop_reason"] = "the saved frame index did not match the selected triplets"
+        else:
+            review = [
+                {"recording": row["recording"], "t": row["t"], "stratum": row["stratum"], "frames": row["frames"]}
+                for row in index
+                if row["split"] == "fit"
+            ][:100]
+            (args.cache / "human_review_sheet.json").write_text(
+                json.dumps({"triplets": review, "sync_visibility_failures_max": 5, "state_difference_confirmed_min": 80}, indent=2) + "\n"
+            )
     else:
         report["frames_written"] = 0
         report["stop_reason"] = "fit quota or diagnostic coverage was not met; partial frames were not kept"

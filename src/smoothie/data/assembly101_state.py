@@ -313,6 +313,16 @@ def triplet_candidates(
     clocks[i] is None when that camera has no measured correspondence.
     The reference camera uses intercept 0 and slope 0.
     """
+    if len(times) < 2:
+        return {
+            "selected": [],
+            "rejected_cross_state": 0,
+            "rejected_negative": 0,
+            "rejected_duplicate": 0,
+            "skipped_no_correspondence": 0,
+            "run_count": [0, 0, 0],
+            "run_duration_seconds": [[], [], []],
+        }
     runs = [stable_runs(camera) for camera in rois]
     selected = []
     rejected_cross_state = 0

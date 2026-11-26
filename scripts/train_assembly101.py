@@ -46,7 +46,10 @@ def quality_gate(cache: Path) -> dict:
     )
     if not allowed:
         return {"training_allowed": False, "reason": "fit, diagnostic, timecode, or human review has not passed"}
-    return report
+    # The file keeps training_allowed false until this check. A stored true does not skip it.
+    decision = dict(report)
+    decision["training_allowed"] = True
+    return decision
 
 
 def diagnostic_preference(model, frames: np.ndarray, rows: list[dict], device) -> dict:
