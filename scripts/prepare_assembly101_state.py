@@ -40,10 +40,10 @@ from smoothie.data.assembly101 import (  # noqa: E402
     select_times,
     stratum_of,
 )
-from smoothie.data.assembly101_state import extra_fit_recordings, progress_bar  # noqa: E402
+from smoothie.data.assembly101_state import extra_fit_recordings, progress_bar, published_cache_issue  # noqa: E402
 
 MANIFEST = ROOT / "scripts" / "assembly101_rgb_manifest.json"
-STATE_SCAN_VERSION = 1
+STATE_SCAN_VERSION = 2
 CHECK_FIT_COUNT = 3
 
 
@@ -241,7 +241,39 @@ def index_matches(index: list[dict], fit_rows: list[dict], diagnostic: dict) -> 
     return slots == list(range(len(slots)))
 
 
-def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list[dict], diagnostic: dict, scanned: dict[str, dict], full_extract: bool = False) -> int:
+def clear_published(cache: Path) -> None:
+    """Drop a previous training set so an interrupted run cannot be loaded."""
+    for name in (
+        "frames.npy",
+        "frame_index.json",
+        "quality_report.json",
+        "human_review_sheet.json",
+        "frames.partial.npy",
+        "frame_index.json.tmp",
+        "quality_report.json.tmp",
+    ):
+        path = cache / name
+        if path.exists():
+            path.unlink()
+
+
+def write_json(path: Path, payload) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2) + "\n")
+    temporary.replace(path)
+
+
+def extract_selected(
+    videos: Path,
+    cache: Path,
+    recordings: dict,
+    fit_rows: list[dict],
+    diagnostic: dict,
+    scanned: dict[str, dict],
+    full_extract: bool = False,
+    frames_path: Path | None = None,
+    index_path: Path | None = None,
+) -> int:
     """Store the selected 224 frames. Frame numbers come from the state scan, not from a shared clock."""
     lookup = {}
     for name, saved in scanned.items():
@@ -252,7 +284,7 @@ def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list
         for row in rows:
             entries.append(("diagnostic", row))
     count = len(entries) * 3
-    frames = np.lib.format.open_memmap(cache / "frames.npy", mode="w+", dtype=np.uint8, shape=(count, 224, 224, 3))
+    frames = np.lib.format.open_memmap(frames_path or (cache / "frames.npy"), mode="w+", dtype=np.uint8, shape=(count, 224, 224, 3))
     plans = []
     needed: dict[str, list[set[int]]] = {}
     cursor = 0
@@ -300,7 +332,7 @@ def extract_selected(videos: Path, cache: Path, recordings: dict, fit_rows: list
         )
     frames.flush()
     del frames
-    (cache / "frame_index.json").write_text(json.dumps(index) + "\n")
+    write_json(index_path or (cache / "frame_index.json"), index)
     return cursor
 
 
@@ -319,6 +351,9 @@ def main() -> None:
     manifest = load_manifest(args.manifest)
     recordings = grouped(manifest)
     names = scan_names(recordings, args.recording, args.check_fit)
+    if args.recording is None and not args.check_fit:
+        args.cache.mkdir(parents=True, exist_ok=True)
+        clear_published(args.cache)
     started = time.perf_counter()
     scanned, resumed = scan_all(args.videos, args.cache, recordings, names, args.workers)
     elapsed = time.perf_counter() - started
@@ -363,6 +398,7 @@ def main() -> None:
         "diagnostic_empty": diagnostic["empty"],
         "diagnostic_missing": diagnostic["missing"],
         "diagnostic_expected": DIAGNOSTIC_RECORDINGS,
+        "diagnostic_selected": sum(len(rows) for rows in diagnostic["recordings"].values()),
         "resumed_recordings": resumed,
         "elapsed_seconds": elapsed,
         "timecode_mask_verified": False,
@@ -370,26 +406,53 @@ def main() -> None:
     }
     args.cache.mkdir(parents=True, exist_ok=True)
     if fit["complete"] and diagnostic["complete"]:
+        partial_frames = args.cache / "frames.partial.npy"
+        partial_index = args.cache / "frame_index.json.tmp"
         report["frames_written"] = extract_selected(
-            args.videos, args.cache, recordings, fit["selected"], diagnostic, scanned, args.full_extract
+            args.videos,
+            args.cache,
+            recordings,
+            fit["selected"],
+            diagnostic,
+            scanned,
+            args.full_extract,
+            partial_frames,
+            partial_index,
         )
-        index = json.loads((args.cache / "frame_index.json").read_text())
+        index = json.loads(partial_index.read_text())
         if not index_matches(index, fit["selected"], diagnostic):
+            partial_frames.unlink(missing_ok=True)
+            partial_index.unlink(missing_ok=True)
             report["fit_complete"] = False
+            report["frames_written"] = 0
             report["stop_reason"] = "the saved frame index did not match the selected triplets"
         else:
+            partial_frames.replace(args.cache / "frames.npy")
+            partial_index.replace(args.cache / "frame_index.json")
             review = [
                 {"recording": row["recording"], "t": row["t"], "stratum": row["stratum"], "frames": row["frames"]}
                 for row in index
                 if row["split"] == "fit"
             ][:100]
-            (args.cache / "human_review_sheet.json").write_text(
-                json.dumps({"triplets": review, "sync_visibility_failures_max": 5, "state_difference_confirmed_min": 80}, indent=2) + "\n"
+            write_json(
+                args.cache / "human_review_sheet.json",
+                {"triplets": review, "sync_visibility_failures_max": 5, "state_difference_confirmed_min": 80},
             )
     else:
         report["frames_written"] = 0
         report["stop_reason"] = "fit quota or diagnostic coverage was not met; partial frames were not kept"
-    (args.cache / "quality_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    write_json(args.cache / "quality_report.json", report)
+    if report["fit_complete"] and report["diagnostic_complete"]:
+        issue = published_cache_issue(args.cache, report)
+        if issue:
+            for name in ("frames.npy", "frame_index.json", "human_review_sheet.json"):
+                path = args.cache / name
+                if path.exists():
+                    path.unlink()
+            report["fit_complete"] = False
+            report["frames_written"] = 0
+            report["stop_reason"] = issue
+            write_json(args.cache / "quality_report.json", report)
     (args.cache / "fit_selection.json").write_text(json.dumps(fit, indent=2) + "\n")
     (args.cache / "diagnostic_selection.json").write_text(json.dumps(diagnostic, indent=2) + "\n")
     print(json.dumps({"training_allowed": False, "fit_selected": report["fit_selected"], "resumed": resumed, "elapsed_seconds": elapsed}))

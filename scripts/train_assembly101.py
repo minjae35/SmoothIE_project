@@ -19,8 +19,26 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from smoothie.data.assembly101 import DIAGNOSTIC_RECORDINGS, REVISION, exposure_versus_abo, triplet_loss  # noqa: E402
+from smoothie.data.assembly101_state import published_cache_issue  # noqa: E402
 
 OUT = ROOT / "outputs" / "smoothie_analysis" / "assembly101_train"
+
+
+def _common_gate_reason(report: dict) -> str | None:
+    human = report.get("human_review") or {}
+    failures = human.get("sync_visibility_failures")
+    confirmed = human.get("state_difference_confirmed")
+    if report.get("revision") != REVISION:
+        return "the revision does not match the locked manifest"
+    if not report.get("fit_complete") or report.get("diagnostic_complete") is not True:
+        return "fit or diagnostic coverage is incomplete"
+    if report.get("diagnostic_missing") != [] or report.get("diagnostic_empty") != []:
+        return "a diagnostic recording is missing or empty"
+    if report.get("diagnostic_expected") != DIAGNOSTIC_RECORDINGS:
+        return "the diagnostic recording count is not 32"
+    if failures is None or confirmed is None or failures > 5 or confirmed < 80:
+        return "human review of the stable-state triplets has not passed"
+    return None
 
 
 def quality_gate(cache: Path) -> dict:
@@ -28,6 +46,19 @@ def quality_gate(cache: Path) -> dict:
     if not path.exists():
         return {"training_allowed": False, "reason": "quality_report.json is missing"}
     report = json.loads(path.read_text())
+    if report.get("selection") == "stable-state":
+        reason = _common_gate_reason(report)
+        if reason is None and report.get("meets_existing_timing_rule") is not False:
+            reason = "the precise-sync failure record is missing or was overwritten"
+        if reason is None and report.get("correspondence_spread_is_sync_error_bound") is not False:
+            reason = "the correspondence spread was recorded as a synchronization bound"
+        if reason is None:
+            reason = published_cache_issue(cache, report)
+        if reason:
+            return {"training_allowed": False, "reason": reason}
+        decision = dict(report)
+        decision["training_allowed"] = True
+        return decision
     human = report.get("human_review") or {}
     failures = human.get("sync_visibility_failures")
     confirmed = human.get("state_difference_confirmed")
@@ -46,7 +77,6 @@ def quality_gate(cache: Path) -> dict:
     )
     if not allowed:
         return {"training_allowed": False, "reason": "fit, diagnostic, timecode, or human review has not passed"}
-    # The file keeps training_allowed false until this check. A stored true does not skip it.
     decision = dict(report)
     decision["training_allowed"] = True
     return decision

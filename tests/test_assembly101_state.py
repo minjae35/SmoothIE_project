@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -16,6 +17,7 @@ from smoothie.data.assembly101_state import (
     clock_from_state_windows,
     crosses_state,
     eta_seconds,
+    correspondence_ranges,
     extra_fit_recordings,
     negative_ok,
     page_rows,
@@ -317,6 +319,72 @@ class StableStateTests(unittest.TestCase):
         self.assertTrue(prepare.index_matches(index, fit, diagnostic))
         swapped = [dict(index[0], frames=[0, 1, 4]), index[1]]
         self.assertFalse(prepare.index_matches(swapped, fit, diagnostic))
+
+    def test_shorter_recordings_keep_the_estimate_and_held_out_spans_apart(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from measure_assembly101_visual_sync import ranges_do_not_leak
+
+        long_ranges = correspondence_ranges(400.0)
+        self.assertEqual(long_ranges, ((30.0, 150.0), (240.0, 360.0)))
+        short_ranges = correspondence_ranges(180.0)
+        self.assertIsNotNone(short_ranges)
+        estimate, validate = short_ranges
+        self.assertTrue(ranges_do_not_leak(estimate, validate, 2.0))
+        self.assertLess(estimate[1], validate[0])
+        self.assertGreaterEqual(estimate[1] - estimate[0], 16.0)
+        self.assertGreaterEqual(validate[1] - validate[0], 16.0)
+        self.assertIsNone(correspondence_ranges(40.0))
+
+    def test_stable_state_gate_checks_the_saved_frames_and_keeps_the_sync_failure(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from smoothie.data.assembly101 import REVISION
+        from train_assembly101 import quality_gate
+
+        fit_stratum = stratum_of("fit-rec", 8)
+        diagnostic_stratum = stratum_of("diag-rec", 12)
+        index = [
+            {"split": "fit", "recording": "fit-rec", "t": 8, "stratum": fit_stratum, "frames": [0, 1, 2]},
+            {"split": "diagnostic", "recording": "diag-rec", "t": 12, "stratum": diagnostic_stratum, "frames": [3, 4, 5]},
+        ]
+        report = {
+            "revision": REVISION,
+            "selection": "stable-state",
+            "training_allowed": False,
+            "correspondence_spread_is_sync_error_bound": False,
+            "meets_existing_timing_rule": False,
+            "fit_complete": True,
+            "fit_selected": 1,
+            "diagnostic_complete": True,
+            "diagnostic_missing": [],
+            "diagnostic_empty": [],
+            "diagnostic_expected": 1,
+            "diagnostic_selected": 1,
+            "frames_written": 6,
+            "timecode_mask_verified": False,
+            "human_review": {"sync_visibility_failures": 1, "state_difference_confirmed": 80},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            (cache / "frame_index.json").write_text(json.dumps(index))
+            np.save(cache / "frames.npy", np.zeros((6, 224, 224, 3), dtype=np.uint8))
+            (cache / "quality_report.json").write_text(json.dumps(report))
+            with (
+                patch("train_assembly101.DIAGNOSTIC_RECORDINGS", 1),
+                patch("smoothie.data.assembly101_state.FIT_QUOTA", 1),
+                patch("smoothie.data.assembly101_state.DIAGNOSTIC_RECORDINGS", 1),
+                patch("smoothie.data.assembly101_state.DIAGNOSTIC_PER_RECORDING", 1),
+            ):
+                self.assertTrue(quality_gate(cache)["training_allowed"])
+                report["meets_existing_timing_rule"] = True
+                (cache / "quality_report.json").write_text(json.dumps(report))
+                self.assertFalse(quality_gate(cache)["training_allowed"])
+                report["meets_existing_timing_rule"] = False
+                report["timecode_mask_verified"] = False
+                (cache / "frames.npy").unlink()
+                (cache / "quality_report.json").write_text(json.dumps(report))
+                decision = quality_gate(cache)
+                self.assertFalse(decision["training_allowed"])
+                self.assertNotIn("timecode", decision["reason"])
 
 
 if __name__ == "__main__":

@@ -37,6 +37,7 @@ from smoothie.data.assembly101 import CAMERAS, CUT_STEP, center_square, frame_in
 from smoothie.data.assembly101_state import (  # noqa: E402
     ambiguity_seconds,
     clock_from_state_windows,
+    correspondence_ranges,
     triplet_candidates,
     triplet_frame_indices,
 )
@@ -308,6 +309,12 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
     if not np.isfinite(interval) or interval <= 0:
         return _unusable_scan(recording, loaded, time.perf_counter() - started)
     end = min(float(item["pts"][-1]) for item in loaded)
+    chosen_ranges = correspondence_ranges(end)
+    if chosen_ranges is None:
+        skipped = _unusable_scan(recording, loaded, time.perf_counter() - started)
+        skipped["estimate_range"] = None
+        skipped["validation_range"] = None
+        return skipped
     times = np.arange(0.0, end, CUT_STEP)
     prefix = decoder_prefix(loaded[0]["path"])
 
@@ -332,8 +339,12 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
     measured_pairs = []
     for index, item in enumerate(loaded[1:], start=1):
         say(f"measuring correspondence {item['camera']}")
-        estimate_rows = state_rows(motions[0][:length], motions[index][:length], interval, ESTIMATE)
-        held_rows = state_rows(motions[0][:length], motions[index][:length], interval, VALIDATE)
+        if chosen_ranges is None:
+            estimate_rows = []
+            held_rows = []
+        else:
+            estimate_rows = state_rows(motions[0][:length], motions[index][:length], interval, chosen_ranges[0])
+            held_rows = state_rows(motions[0][:length], motions[index][:length], interval, chosen_ranges[1])
         clock = clock_from_state_windows(estimate_rows, held_rows)
         if clock is not None:
             clocks[index] = clock
@@ -365,8 +376,8 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
         "correspondence_spread_is_sync_error_bound": False,
         "prior_precise_sync": PRIOR_PRECISE_SYNC,
         "remeasured_correspondence": measured_pairs,
-        "estimate_range": list(ESTIMATE),
-        "validation_range": list(VALIDATE),
+        "estimate_range": None if chosen_ranges is None else list(chosen_ranges[0]),
+        "validation_range": None if chosen_ranges is None else list(chosen_ranges[1]),
         "sample_step_seconds": CUT_STEP,
         "stable_runs": [duration_summary(values) for values in result["run_duration_seconds"]],
         "cameras_without_correspondence": missing,

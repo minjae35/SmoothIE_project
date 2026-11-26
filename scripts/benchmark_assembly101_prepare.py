@@ -8,6 +8,7 @@ VideoToolbox matches the software decoder.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import time
@@ -74,7 +75,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark one Assembly101 camera. Does not train or write the cache.")
     parser.add_argument("--videos", type=Path, required=True)
     parser.add_argument("--recording", required=True)
-    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--cache", type=Path)
+    parser.add_argument("--match-only", action="store_true", help="Compare keyframe extraction with a full decode and do not time the gray scan.")
     args = parser.parse_args()
     path = args.videos / "recordings" / args.recording / CAMERAS[0]
     if not path.exists():
@@ -82,6 +84,17 @@ def main() -> None:
     width, height = probe_size(path)
     pts, _keys = probe_timeline(path)
     count = len(pts)
+    if args.match_only:
+        wanted = sample_indices(count)
+        full = decode_indices(path, wanted, width, height)
+        sparse = decode_indices_sparse(path, wanted, width, height)
+        matched = same_images(full, sparse)
+        print(json.dumps({"frames": wanted, "keyframe_matches_full_decode": matched}), flush=True)
+        if not matched:
+            raise SystemExit("keyframe extract did not match the full reader")
+        return
+    if args.cache is None:
+        raise SystemExit("pass --cache when choosing a prepare command")
     software = gray_seconds(path, width, height, count, [])
     print(f"software decode {software:.1f}s", flush=True)
     hardware = None

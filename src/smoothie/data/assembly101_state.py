@@ -10,13 +10,18 @@ The 4 second negative, the change gate, and the cut gate stay as they are.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
 from smoothie.data.assembly101 import (
     CHANGE_FRACTION,
     CUT_STEP,
+    DIAGNOSTIC_PER_RECORDING,
+    DIAGNOSTIC_RECORDINGS,
+    FIT_QUOTA,
     NEGATIVE_SHIFT,
     change_fraction,
     crosses_cut,
@@ -27,6 +32,10 @@ from smoothie.data.assembly101 import (
     state_changed,
     stratum_of,
 )
+
+LONG_ESTIMATE = (30.0, 150.0)
+LONG_VALIDATE = (240.0, 360.0)
+LONG_DURATION = 360.0
 
 
 @dataclass(frozen=True)
@@ -440,6 +449,91 @@ def progress_bar(done: int, total: int, elapsed: float, width: int = 24) -> str:
         hours, minutes = divmod(minutes, 60)
         eta_text = f"ETA {hours:d}:{minutes:02d}:{seconds:02d}"
     return f"[{'#' * filled}{'-' * (width - filled)}] {done}/{total} {eta_text}"
+
+
+def _range_gap_holds(estimate: tuple[float, float], validate: tuple[float, float], margin: float) -> bool:
+    spans = sorted(
+        (
+            (estimate[0] - margin, estimate[1] + margin),
+            (validate[0] - margin, validate[1] + margin),
+        )
+    )
+    return spans[0][1] <= spans[1][0]
+
+
+def _window_count(start: float, end: float, window: float) -> int:
+    if window <= 0 or end + 1e-9 < start + window:
+        return 0
+    return int(np.floor((end - start) / window + 1e-9))
+
+
+def correspondence_ranges(
+    duration: float, window: float = 8.0, margin: float = 2.0
+) -> tuple[tuple[float, float], tuple[float, float]] | None:
+    """Keep the long-video spans, and scale the same fractions when the video is shorter.
+
+    The estimate span and the held-out span stay apart by the lag margin. Each
+    one still has to contain two windows. A shorter video that cannot do that
+    has no correspondence, and the peak and ambiguity rules are not loosened.
+    """
+    if not np.isfinite(duration) or duration <= 0:
+        return None
+    if duration >= LONG_DURATION:
+        estimate, validate = LONG_ESTIMATE, LONG_VALIDATE
+    else:
+        scale = duration / LONG_DURATION
+        estimate = (LONG_ESTIMATE[0] * scale, LONG_ESTIMATE[1] * scale)
+        validate = (LONG_VALIDATE[0] * scale, LONG_VALIDATE[1] * scale)
+    if not _range_gap_holds(estimate, validate, margin):
+        return None
+    if _window_count(*estimate, window) < 2 or _window_count(*validate, window) < 2:
+        return None
+    return estimate, validate
+
+
+def published_cache_issue(cache: Path, report: dict) -> str | None:
+    """The three published files agree, or this says which check failed."""
+    cache = Path(cache)
+    index_path = cache / "frame_index.json"
+    frames_path = cache / "frames.npy"
+    report_path = cache / "quality_report.json"
+    if not index_path.is_file() or not frames_path.is_file() or not report_path.is_file():
+        return "frames.npy, frame_index.json, and quality_report.json must all be present"
+    try:
+        index = json.loads(index_path.read_text())
+    except json.JSONDecodeError:
+        return "frame_index.json is not readable"
+    if not isinstance(index, list):
+        return "frame_index.json is not a list"
+    frames = np.load(frames_path, mmap_mode="r")
+    fit_rows = [row for row in index if row.get("split") == "fit"]
+    diagnostic_rows = [row for row in index if row.get("split") == "diagnostic"]
+    if any(row.get("split") not in {"fit", "diagnostic"} for row in index):
+        return "frame_index.json has a row that is not fit or diagnostic"
+    if len(fit_rows) != FIT_QUOTA or report.get("fit_selected") != FIT_QUOTA or report.get("frames_written") != frames.shape[0]:
+        return "the fit frames do not match the 16000 quota"
+    by_recording: dict[str, int] = {}
+    for row in diagnostic_rows:
+        by_recording[row.get("recording")] = by_recording.get(row.get("recording"), 0) + 1
+    if len(by_recording) != DIAGNOSTIC_RECORDINGS or any(count < 1 or count > DIAGNOSTIC_PER_RECORDING for count in by_recording.values()):
+        return "the diagnostic frames do not cover every diagnostic recording"
+    if report.get("diagnostic_selected") != len(diagnostic_rows):
+        return "the quality report does not match the diagnostic frame index"
+    slots = []
+    for row in index:
+        try:
+            second = int(row["t"])
+            stratum = int(row["stratum"])
+        except (KeyError, TypeError, ValueError):
+            return "a frame-index row is missing its time or stratum"
+        if stratum != stratum_of(row.get("recording"), second) or len(row.get("frames") or []) != 3:
+            return "a frame-index row does not match its stratum"
+        slots.extend(int(slot) for slot in row["frames"])
+    if slots != list(range(len(slots))):
+        return "frame slots are missing or repeated"
+    if frames.shape != (len(slots), 224, 224, 3) or frames.dtype != np.uint8:
+        return "frames.npy does not contain the indexed 224 images"
+    return None
 
 
 def page_rows(rows: list, page_size: int) -> list[list]:
