@@ -1,0 +1,296 @@
+--- /dev/null
++++ b/bench.py
+@@ -0,0 +1,96 @@
++"""Short, paired two-rank comparison on locked training batches. No development data."""
++import importlib.util
++import json
++import os
++import time
++from pathlib import Path
++
++import numpy as np
++import torch
++import torch.distributed as dist
++from torch import nn
++from torch.nn.parallel import DistributedDataParallel as DDP
++
++from expanded_formation_abo_lock import MAIN,OUT,read
++from expanded_formation_batches import RankBatches
++from expanded_formation_preflight import locked_inputs
++import expanded_formation_ssl as new
++
++
++def main():
++    rank=int(os.environ["LOCAL_RANK"])
++    torch.cuda.set_device(rank)
++    dist.init_process_group("nccl")
++    dev=torch.device("cuda",rank)
++    source=OUT.parent/"formation_ssl_task_gate/implementation/expanded_formation_ssl.py"
++    spec=importlib.util.spec_from_file_location("reference_update",source)
++    old=importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(old)
++    photos=locked_inputs()
++    rows=read(MAIN/"data/manifest.json")["rows"]
++    windows=read(OUT/"abo_fit_windows.json")
++    ref=torch.load(OUT/"C_fit_reference.pt",weights_only=True)
++    with np.load(OUT/"schedule.npz") as f:
++        plan=f["photo"],f["window"]
++    init=torch.load(OUT/"seed0_init.pt",weights_only=True,map_location="cpu")["model"]
++    report={}
++    for arm in ("M","S"):
++        models=[]
++        for _ in range(2):
++            m=nn.SyncBatchNorm.convert_sync_batchnorm(new.FormationEncoder()).to(dev,memory_format=torch.channels_last)
++            m.load_state_dict(init)
++            models.append(DDP(m,device_ids=[rank]))
++        buffers=[[None]*len(list(m.parameters())) for m in models]
++        samples=[[],[]]
++        maxerr=[0.,0.,0.]
++        eql=True
++        # Four equal blocks with reversed execution order; both paths see identical RGB.
++        # Count only normal end-to-end update/H2D time; live loader wait is recorded separately.
++        waits=[]
++        itr=RankBatches(photos,rows,windows,plan,rank,0,52).timed_loader()
++        for n in range(52):
++            (ix,img,ids),wait=next(itr)
++            waits.append(wait)
++            indices=ids.tolist()
++            logs=[]
++            for variant in ((0,1) if (n//13)%2==0 else (1,0)):
++                module=(old,new)[variant]
++                opts={"fast":True} if variant else {}
++                risk=lambda z:module.training_risk(z,indices,windows,ref,**opts)
++                dist.barrier()
++                torch.cuda.synchronize()
++                t=time.perf_counter()
++                log=module.update(models[variant],arm,img.to(dev,non_blocking=True,memory_format=torch.channels_last),120,8,
++                                  buffers[variant],2730+n,risk,**opts)
++                torch.cuda.synchronize()
++                duration=time.perf_counter()-t
++                t=torch.tensor(duration,device=dev,dtype=torch.float64)
++                dist.all_reduce(t,op=dist.ReduceOp.MAX)
++                if n%13>=3:samples[variant].append(float(t))
++                logs.append(log)
++            eql &= logs[0]["selection"]==logs[1]["selection"] and logs[0].get("mode")==logs[1].get("mode")
++            if n in (0,1,12,25,38,51):
++                for j,pair in enumerate((tuple(m.parameters() for m in models),buffers,tuple(m.buffers() for m in models))):
++                    err=torch.stack([(a.detach()-b.detach()).abs().max().double() for a,b in zip(*pair,strict=True)]).max()
++                    dist.all_reduce(err,op=dist.ReduceOp.MAX)
++                    maxerr[j]=max(maxerr[j],float(err))
++        itr.close()
++        passed=torch.tensor(int(eql),device=dev)
++        dist.all_reduce(passed,op=dist.ReduceOp.MIN)
++        ms=np.array(samples).reshape(2,4,10)*1000
++        median=np.median(ms,axis=(1,2))
++        gains=1-ms[1].mean(axis=1)/ms[0].mean(axis=1)
++        eq=bool(passed) and all(x<=1e-6 for x in maxerr)
++        report[arm]=dict(median_ms=median.tolist(),p90_ms=np.quantile(ms,.9,axis=(1,2)).tolist(),block_latency_reductions=gains.tolist(),
++                         speedup=float(median[0]/median[1]-1),max_abs_parameter_momentum_bn=maxerr,selection_match=bool(passed),
++                         equivalent=eq,apply=bool(eq and median[0]/median[1]>=1.03 and sum(gains>0)>=3),
++                         raw_step_ms=ms.tolist(),data_wait_p90=float(np.quantile(waits,.9)))
++        if rank==0:
++            (OUT/"benchmark.json").write_text(json.dumps(report,indent=2))
++        del models,m,buffers,itr
++        torch.cuda.empty_cache()
++    dist.destroy_process_group()
++
++
++if __name__=="__main__":
++    main()
+--- a/expanded_eval_formation_ssl.py
++++ b/expanded_eval_formation_ssl.py
+@@ -186,7 +186,7 @@
+         path=OUT/"baseline_ledger.json"
+         ceiling=12-4.17-1.0
+     else:
+-        require(read(OUT/"baseline_decision.json")["passed"] and read(OUT/"training_decision.json")["status"]=="TRAINING_COMPLETE","Missing qualified endpoints")
++        require(read(OUT/"comparison.json")["exploratory_comparison"] and read(OUT/"training_decision.json")["status"]=="TRAINING_COMPLETE","Missing qualified endpoints")
+         prod=read(OUT/"production_ledger.json")
+         require(prod["status"]=="finished","Unsettled training costs")
+         spent=prod["prior_gpu_hours"]+prod["gpu_hours"]
+--- a/expanded_formation_abo_lock.py
++++ b/expanded_formation_abo_lock.py
+@@ -10,7 +10,7 @@
+ from smoothie.data.abo import ROI_AZIMUTHS
+
+ ROOT = Path(__file__).resolve().parents[4]
+-OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_task_gate"
++OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_ms_exploratory"
+ MAIN = ROOT / "outputs/smoothie_analysis/smooth_representation_v1/main_seed0"
+ EXPECTED = "13603cc256794ae9e0537106700dc4b30ac7da31b21b7bd7d61bf2cf5d7b188e"
+
+--- a/expanded_formation_ssl.py
++++ b/expanded_formation_ssl.py
+@@ -59,7 +59,7 @@
+     return values[order[torch.searchsorted(cumulative, level*cumulative[-1])]]
+
+
+-def geometry(z, weights, ids, reference_angle, reference_valid):
++def geometry(z, weights, ids, reference_angle, reference_valid, fast=False):
+     fine, ok = angle_of(z[:,2]-z[:,1], z[:,3]-z[:,2])
+     coarse, coarse_ok = angle_of(z[:,2]-z[:,0], z[:,4]-z[:,2])
+     delta = z[:,1:]-z[:,:-1]
+@@ -71,6 +71,13 @@
+     valid = ok & coarse_ok
+     pair = ok & reference_valid
+     speed = (length >= 1e-6).all(dim=1)
++    # The common all-valid batch has no masked-out rows. Preserve reduction order.
++    if fast and (valid & pair & speed).all().item():
++        return torch.stack((weighted_mean(edges, edge_w), quantile(edges,edge_w,edge_ids,.95),
++                            weighted_mean(F.relu(fine-.5*coarse),weights),
++                            weighted_mean(F.relu(fine-.5*reference_angle),weights),
++                            weighted_mean(logs.diff(n=2).abs().mean(1),weights),
++                            weighted_mean(coarse,weights), quantile(coarse,weights,ids,.9)))
+     if not all(mask.any() for mask in (valid,pair,speed,coarse_ok)):
+         raise ValueError("Undefined A+B metric")
+     coarse_ids = [k for k, keep in zip(ids, coarse_ok.tolist()) if keep]
+@@ -107,13 +114,13 @@
+     return dict(b=baseline,cap=cap,scale=scale,reference_angle=ref,reference_valid=valid,ids=ids)
+
+
+-def training_risk(z, indices, windows, reference):
++def training_risk(z, indices, windows, reference, fast=False):
+     ids = [windows[i]["id"] for i in indices]
+     if ids != [reference["ids"][i] for i in indices]:
+         raise ValueError("Fixed E reference mismatch")
+     weights = z.new_tensor([windows[i]["weight"] for i in indices])
+     value = geometry(z,weights,ids,reference["reference_angle"][indices].to(z),
+-                     reference["reference_valid"][indices].to(z.device))
++                     reference["reference_valid"][indices].to(z.device),fast)
+     return ((value-reference["cap"].to(z)).relu()/reference["scale"].to(z)).mean()
+
+
+@@ -176,7 +183,7 @@
+     return result, stats
+
+
+-def update(model, arm, images, originals, windows, buffers, step, risk=None):
++def update(model, arm, images, originals, windows, buffers, step, risk=None, fast=False):
+     """risk(global_window_z) returns a scalar. All ranks use identical, rank-ordered metadata."""
+     if arm not in ("C","M","S"):
+         raise ValueError(arm)
+@@ -192,12 +199,16 @@
+             q, motion = model(images,originals,windows)
+         ssl = contrastive(q)
+         g_ssl = gradients(ssl,params,retain=arm!="C")
+-        vel = velocity(params,g_ssl,buffers)
++        if fast and arm == "M":
++            vel = [None]*count + velocity(params[count:],g_ssl[count:],buffers[count:])
++        else:
++            vel = velocity(params,g_ssl,buffers)
+         log = dict(ssl=float(ssl.detach()),lr=lr)
+         if arm != "C":
+             r0,r1 = (risk(gather(view)) for view in motion)
+             mean = (r0+r1)/2
+-            which = 0 if r0.item()>r1.item() else (1 if r1.item()>r0.item() else -1)
++            vals = torch.stack((r0.detach(),r1.detach())).tolist() if fast else (r0.item(),r1.item())
++            which = 0 if vals[0]>vals[1] else (1 if vals[1]>vals[0] else -1)
+             distinct = arm=="S" and which != -1
+             def extra_velocity(loss, retain):
+                 g = gradients(loss,params[:count],retain)
+@@ -208,7 +219,7 @@
+                 avg,stats = match(vel[:count],avg,worst,lr)
+                 log.update(stats)
+             vel[:count] = avg
+-            log.update(r0=float(r0.detach()),r1=float(r1.detach()),selection=which)
++            log.update(r0=vals[0],r1=vals[1],selection=which)
+     with torch.no_grad():
+         if not torch.stack([v.isfinite().all() for v in vel]).all().item():
+             raise FloatingPointError("Nonfinite update")
+--- a/expanded_train_formation_ssl.py
++++ b/expanded_train_formation_ssl.py
+@@ -88,6 +88,7 @@
+         else:
+             if ref is None:
+                 ref=torch.load(OUT/"C_fit_reference.pt",map_location="cpu",weights_only=True)
++        fast=read(OUT/"benchmark.json")[arm]["apply"]
+         ddp.train()
+         dataset=RankBatches(photos,rows,windows,plan,rank,0,15360)
+         itr=dataset.timed_loader()
+@@ -97,8 +98,8 @@
+             (ix,img,ids),_=next(itr)
+             require(ix==n,"Arm data order drift")
+             ids=ids.tolist()
+-            risk=lambda z:training_risk(z,ids,windows,ref)
+-            log=update(ddp,arm,img.to(device,non_blocking=True,memory_format=torch.channels_last),120,8,buffers,n+1,risk)
++            risk=lambda z:training_risk(z,ids,windows,ref,fast=fast)
++            log=update(ddp,arm,img.to(device,non_blocking=True,memory_format=torch.channels_last),120,8,buffers,n+1,risk,fast=fast)
+             torch.cuda.synchronize()
+             step_times.append(time.monotonic()-start)
+             if rank==0:
+@@ -168,9 +169,11 @@
+     locked_inputs()
+     ledger=read(OUT/"gpu_ledger.json")
+     gate=read(OUT/"baseline_decision.json")
+-    require(gate["passed"] and gate["protocol_sha256"]==__import__("hashlib").sha256((OUT/"protocol.json").read_bytes()).hexdigest(),"Task gate failed")
+-    base=read(OUT/"baseline_ledger.json")
+-    prior=base["prior_gpu_hours"]+base["gpu_hours"]
++    auth=read(OUT/"comparison.json")
++    require(auth["exploratory_comparison"] and __import__("hashlib").sha256((OUT/"baseline_decision.json").read_bytes()).hexdigest()==auth["baseline_decision_sha256"],"Historical baseline judgment changed")
++    bench=read(OUT/"benchmark_ledger.json")
++    require(bench["exit"]==0 and set(read(OUT/"benchmark.json"))=={"M","S"},"Missing paired benchmark")
++    prior=read(OUT/"run_status.json")["total_gpu_hours"]+bench["gpu_hours"]
+     require(ledger["status"]=="timed" and ledger["gpu_hours"]<=.5,"Preflight did not pass")
+     projection=forecast([read(OUT/f"preflight_rank{r}.json") for r in (0,1)],prior,{"M":15360,"S":15360})
+     json_write(OUT/"budget_gate.json",projection)
+--- a/formation_tmux.sh
++++ b/formation_tmux.sh
+@@ -4,7 +4,7 @@
+ set -euo pipefail
+ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ root=$(cd "$script_dir/../../../.." && pwd)
+-session=smoothie-formation-task-gate
++session=smoothie-formation-ms
+ export PYTHONPATH="$script_dir:$root/src:$root/scripts:$root/scripts/analysis${PYTHONPATH:+:$PYTHONPATH}"
+ python_bin=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
+
+@@ -12,7 +12,7 @@
+     shift
+     cd "$root"
+     export SMOOTHIE_FORMATION_PHASE=train
+-    folder="$root/outputs/smoothie_analysis/formation_ssl_task_gate"
++    folder="$root/outputs/smoothie_analysis/formation_ssl_ms_exploratory"
+     telemetry=$(mktemp "$folder/gpu_usage_XXXXXXXX.csv")
+     export SMOOTHIE_FORMATION_TELEMETRY="${telemetry%.csv}"
+     printf 'GPU samples: %s\n' "$telemetry"
+--- /dev/null
++++ b/run_comparison.sh
+@@ -0,0 +1,20 @@
++#!/usr/bin/env bash
++set -euo pipefail
++impl=$(cd -- "$(dirname -- "$0")" && pwd)
++folder=$(dirname "$impl")
++exec > >(tee -a "$folder/console.log") 2>&1
++py=/venv/smoothie/bin/python
++export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=1 SMOOTHIE_FORMATION_CROPS=1 FORMATION_WARMUP_STEPS=2730
++start=$(date +%s.%N)
++status=0
++SMOOTHIE_FORMATION_PHASE=benchmark timeout -k 5 330 "$py" -m torch.distributed.run --standalone --nproc_per_node=2 "$impl/bench.py" || status=$?
++"$py" - "$folder" "$start" "$status" <<'PY'
++import json, time, sys
++from pathlib import Path
++with (Path(sys.argv[1])/'benchmark_ledger.json').open('x') as f:
++    json.dump(dict(devices=2,gpu_hours=2*(time.time()-float(sys.argv[2]))/3600,exit=int(sys.argv[3])),f)
++PY
++if [[ $status != 0 ]]; then exit "$status"; fi
++"$py" "$impl/expanded_train_formation_ssl.py"
++FORMATION_EVAL_PHASE=final CUDA_VISIBLE_DEVICES=0 "$py" "$impl/expanded_eval_formation_ssl.py"
++CUDA_VISIBLE_DEVICES='' "$py" "$impl/expanded_summarize.py"
+--- a/run_gated.sh
++++ /dev/null
+@@ -1,15 +0,0 @@
+-#!/usr/bin/env bash
+-set -euo pipefail
+-impl=$(cd -- "$(dirname -- "$0")" && pwd)
+-folder=$(dirname "$impl")
+-py=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
+-export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=1
+-FORMATION_EVAL_PHASE=baseline CUDA_VISIBLE_DEVICES=0 "$py" "$impl/expanded_eval_formation_ssl.py"
+-CUDA_VISIBLE_DEVICES='' "$py" "$impl/expanded_summarize.py" --baseline
+-if "$py" -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["passed"])' "$folder/baseline_decision.json"; then
+-    "$py" "$impl/expanded_train_formation_ssl.py"
+-    if "$py" -c 'import json,sys;sys.exit(json.load(open(sys.argv[1]))["status"]!="TRAINING_COMPLETE")' "$folder/training_decision.json"; then
+-        FORMATION_EVAL_PHASE=final CUDA_VISIBLE_DEVICES=0 "$py" "$impl/expanded_eval_formation_ssl.py"
+-        CUDA_VISIBLE_DEVICES='' "$py" "$impl/expanded_summarize.py"
+-    fi
+-fi

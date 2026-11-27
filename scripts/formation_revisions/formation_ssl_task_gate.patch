@@ -1,0 +1,369 @@
+--- a/expanded_eval_formation_ssl.py
++++ b/expanded_eval_formation_ssl.py
+@@ -25,7 +25,9 @@
+ from smoothie.data.abo import ROI_AZIMUTHS
+
+ DEST = OUT / "evaluation"
+-ARMS = ("C", "M", "S")
++PHASE = os.environ.get("FORMATION_EVAL_PHASE","baseline")
++ARMS = ("Random","C") if PHASE=="baseline" else ("M","S")
++from tqdm import tqdm
+
+
+ def abo_panels():
+@@ -75,7 +77,7 @@
+     models = {}
+     for arm in ARMS:
+         ckpt = torch.load(OUT/(arm+".pt"), map_location="cpu", weights_only=True)
+-        require((ckpt["arm"],ckpt["step"],ckpt["seed"])==(arm,15360,0),"Incomplete endpoint")
++        require((ckpt["arm"],ckpt["step"],ckpt["seed"])==(("C",0,0) if arm=="Random" else (arm,15360,0)),"Incomplete endpoint")
+         model = FormationEncoder()
+         model.load_state_dict(ckpt["model"])
+         models[arm] = model.to("cuda",memory_format=torch.channels_last).eval()
+@@ -87,6 +89,10 @@
+         with torch.autocast("cuda",torch.bfloat16):
+             return {a:models[a].encode(rgb).cpu().numpy() for a in arms}
+
++    if PHASE=="baseline":
++        from expanded_train_formation_ssl import anchor
++        fit=anchor(models["C"],read(OUT/"abo_fit_windows.json"),torch.device("cuda:0"))
++        torch.save(fit,OUT/"C_fit_reference.pt")
+     rows,_,windows,_,sq,ref,ends,dev,monitor,mkeys = abo_panels()
+     keys = list(dict.fromkeys(ref+dev+mkeys))
+     dev_idx = {k:i for i,k in enumerate(dev)}
+@@ -108,14 +114,14 @@
+         mon_light = arrays(len(mkeys),["C"])
+         # Retain just the small dev panel for the pre-specified window-shared transforms.
+         raw_dev = np.empty((len(dev),224,224,3),np.uint8)
+-        for i in range(0,len(keys),128):
++        for i in tqdm(range(0,len(keys),128),desc="ABO",mininterval=5):
+             ks = keys[i:i+128]
+             raw = list(pool.map(crop,ks))
+             x = pixels(raw)
+             write(clean,slice(i,i+len(x)),encode(x,ARMS))
+             for bank,where,arms in [(dev_light,dev_idx,ARMS),(mon_light,mon_idx,["C"])]:
+                 ix = [j for j,k in enumerate(ks) if k in where]
+-                if ix:
++                if ix and all(a in models for a in arms):
+                     write(bank,[where[ks[j]] for j in ix],encode(x[ix]*light,arms))
+                     if where is dev_idx:
+                         for j in ix:
+@@ -132,14 +138,14 @@
+             means=unit(np.stack([references[a:b].mean(0) for a,b in zip([0,*ends[:-1]],ends)]))
+             np.savez(DEST/(arm+"_abo.npz"),dev=clean[arm][[lookup[k] for k in dev]].reshape(64,72,768),
+                      light=dev_light[arm].reshape(64,72,768), shifted=shifted[arm].reshape(-1,5,768), means=means)
+-        np.savez(DEST/"C_monitor_abo.npz",clean=clean["C"][[lookup[k] for k in mkeys]],light=mon_light["C"])
++        if PHASE=="baseline":np.savez(DEST/"C_monitor_abo.npz",clean=clean["C"][[lookup[k] for k in mkeys]],light=mon_light["C"])
+         del clean,dev_light,shifted,references
+         assert_development(development_protocol())
+         core=[(s["session"],p) for s in list_sequences() for p in s["paths"]]
+         require(len(core)==13491,"CORe50 cohort drift")
+         cc=arrays(len(core))
+         ll=arrays(len(core))
+-        for i in range(0,len(core),128):
++        for i in tqdm(range(0,len(core),128),desc="CORe50",mininterval=5):
+             rr=core[i:i+128]
+             x=pixels(list(pool.map(load_frame,[p for _,p in rr])))
+             write(cc,slice(i,i+len(rr)),encode(x,ARMS))
+@@ -157,14 +163,14 @@
+         require(all(eligible.get((r["class"],r["filename"]))==r["source"] for r in hm["fit"]+hm["eval"]), "Unregistered clip")
+         paths=[str(VIDEO_ROOT/r["class"]/r["filename"]) for r in hm["fit"]+hm["eval"]]
+         video=arrays(8*len(paths))
+-        for i in range(0,len(paths),8):
++        for i in tqdm(range(0,len(paths),8),desc="HMDB51",mininterval=5):
+             clips=list(pool.map(grab,paths[i:i+8]))
+             require(all(c is not None and len(c)==8 for _,c,_ in clips),"Unreadable locked HMDB51 clip")
+             x=pixels(np.concatenate([c for _,c,_ in clips]))
+             write(video,slice(8*i,8*i+len(x)),encode(x,ARMS))
+         for arm in ARMS:
+             np.save(DEST/(arm+"_video.npy"),video[arm])
+-    dump(DEST/"feature_receipt.json",{p.name:sha(p) for p in sorted(DEST.iterdir()) if p.suffix in (".npy",".npz")})
++    dump(DEST/("feature_receipt_"+PHASE+".json"),{p.name:sha(p) for p in sorted(DEST.iterdir()) if p.suffix in (".npy",".npz") and (p.name.split("_")[0] in ARMS)})
+
+
+ def check_contract():
+@@ -175,19 +181,25 @@
+ def launch():
+     locked_inputs()
+     check_contract()
+-    require(read(OUT/"training_decision.json")["status"]=="TRAINING_COMPLETE" and read(OUT/"C_quality.json")["passed"],"Unqualified endpoints")
+-    prod=read(OUT/"production_ledger.json")
+-    require(prod["status"]=="finished","Unsettled training allocation")
+-    spent=prod["prior_gpu_hours"]+prod["gpu_hours"]
+-    require(spent<12,"Budget exhausted")
++    if PHASE=="baseline":
++        spent=read(OUT/"protocol.json")["prior"]
++        path=OUT/"baseline_ledger.json"
++        ceiling=12-4.17-1.0
++    else:
++        require(read(OUT/"baseline_decision.json")["passed"] and read(OUT/"training_decision.json")["status"]=="TRAINING_COMPLETE","Missing qualified endpoints")
++        prod=read(OUT/"production_ledger.json")
++        require(prod["status"]=="finished","Unsettled training costs")
++        spent=prod["prior_gpu_hours"]+prod["gpu_hours"]
++        path=OUT/"evaluation_ledger.json"
++        ceiling=12
++    require(spent<ceiling,"Insufficient remaining budget")
+     DEST.mkdir(exist_ok=True)
+-    path=OUT/"evaluation_ledger.json"
+     start=time.monotonic()
+     entry=dict(prior_gpu_hours=spent,devices=1,status="reserved")
+     with path.open("x") as f:json.dump(entry,f)
+     proc=subprocess.Popen([sys.executable,__file__,"--features"],start_new_session=True)
+     try:
+-        code=proc.wait(timeout=max(.1,(12-spent)*3600-8))
++        code=proc.wait(timeout=max(.1,(ceiling-spent)*3600-8))
+         entry["status"]="finished" if code==0 else "failed"
+     except subprocess.TimeoutExpired:
+         entry["status"]="STOP_BUDGET"
+--- a/expanded_formation_abo_lock.py
++++ b/expanded_formation_abo_lock.py
+@@ -10,7 +10,7 @@
+ from smoothie.data.abo import ROI_AZIMUTHS
+
+ ROOT = Path(__file__).resolve().parents[4]
+-OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_15360"
++OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_task_gate"
+ MAIN = ROOT / "outputs/smoothie_analysis/smooth_representation_v1/main_seed0"
+ EXPECTED = "13603cc256794ae9e0537106700dc4b30ac7da31b21b7bd7d61bf2cf5d7b188e"
+
+--- a/expanded_formation_retrieval.py
++++ b/expanded_formation_retrieval.py
+@@ -30,7 +30,7 @@
+     return scores
+
+
+-def compare(scores):
++def compare(scores, focal="S", controls=("C","M")):
+     keys=sorted(scores['C'])
+     rng=np.random.default_rng(0)
+     draws=rng.integers(len(keys),size=(10000,len(keys)))
+@@ -41,10 +41,10 @@
+     for metric in ('mAP','recall_at_1'):
+         vals={a:np.array([ss[k][metric] for k in keys]) for a,ss in scores.items()}
+         contrasts={}
+-        for arm in ('C','M'):
+-            delta=vals['S']-vals[arm]
++        for arm in controls:
++            delta=vals[focal]-vals[arm]
+             category_effect=np.array([delta[cats==c].mean() for c in by_cat])
+-            contrasts['S_minus_'+arm]=dict(point=float(delta.mean()),paired_ci95=np.quantile(
++            contrasts[focal+'_minus_'+arm]=dict(point=float(delta.mean()),paired_ci95=np.quantile(
+                 delta[draws].mean(1),[.025,.975]).tolist(),category_block_ci95=np.quantile(
+                 category_effect[cat_draws].mean(1),[.025,.975]).tolist())
+         out[metric]=dict(mean={k:float(v.mean()) for k,v in vals.items()},contrasts=contrasts)
+--- a/expanded_summarize.py
++++ b/expanded_summarize.py
+@@ -8,20 +8,29 @@
+ from threadpoolctl import threadpool_limits
+
+ from expanded_formation_abo_lock import OUT, MAIN, read, require, sha
+-from expanded_eval_formation_ssl import ARMS, DEST, abo_panels, check_contract
++from expanded_eval_formation_ssl import DEST, abo_panels, check_contract
+ from eval_smooth_representation_main import AN, dump, family_flags, pose, prediction, action, LOW, HIGH
+ from cache_anchor_motion import local_distances, within_family_variance
+ from readout_data import list_sequences
+ from expanded_formation_retrieval import object_results, compare
+ from formation_geometry import blocks, ci, score_banks, summary, difference
+-from formation_statistics import spectrum, semantic_scores, paired_family, joint_development_power
++from task_statistics import spectrum, semantic_scores, paired_family, joint_development_power
+
+
+-def program():
++from smoothie.metrics.collapse import collapse_stats
++import sys
++
++
++def program(baseline=False):
++    ARMS=("Random","C") if baseline else ("C","M","S")
++    focal,controls=("C",("Random",)) if baseline else ("S",("C","M"))
++    stage=OUT/"baseline" if baseline else DEST
++    stage.mkdir(exist_ok=True)
+     check_contract()
+-    require(read(OUT/"evaluation_ledger.json")["status"]=="finished","Incomplete feature extraction")
+-    for name,digest in read(DEST/"feature_receipt.json").items():
+-        require(sha(DEST/name)==digest,"Embedding hash mismatch")
++    require(read(OUT/("baseline_ledger.json" if baseline else "evaluation_ledger.json"))["status"]=="finished","Incomplete feature extraction")
++    for phase in (("baseline",) if baseline else ("baseline","final")):
++        for name,digest in read(DEST/("feature_receipt_"+phase+".json")).items():
++            require(sha(DEST/name)==digest,"Embedding hash mismatch")
+     rows,pairs,windows,plan,_,_,_,_,mon,mkeys=abo_panels()
+     ref=torch.load(OUT/"C_fit_reference.pt",map_location="cpu",weights_only=True)
+     fit={k:ref[k].numpy() for k in ("cap","scale")}
+@@ -31,7 +40,7 @@
+         m={f"C/{k}":f[k][idx] for k in ("clean","light")}
+     monitor,valid,native=score_banks(m,"C/clean",[w["family"] for w in mon],fit)
+     mdelta=difference(monitor["C/light"],monitor["C/clean"])
+-    dump(DEST/"lighting_monitor.json",dict(conditions=summary(monitor),light_minus_clean=mdelta,validity=valid,own_valid_points=native))
++    dump(stage/"lighting_monitor.json",dict(conditions=summary(monitor),light_minus_clean=mdelta,validity=valid,own_valid_points=native))
+     idx={r["spin_id"]:i for i,r in enumerate(rows)}
+     win_ix=np.array([[idx[w["spin_id"]]*72+a for a in w["slots"][:5]] for w in windows])
+     with np.load(AN/"abo2000_multiview_diagnosis/features.npz") as f:
+@@ -69,13 +78,14 @@
+         with np.load(DEST/(a+"_retrieval.npz")) as f:
+             for tag in retrieval:
+                 retrieval[tag][a]=object_results(rr,f["clean"],f[tag])
+-    dump(DEST/"per_unit.json",dict(raw=raw,retrieval=retrieval,predictability=predictions,families=[r["family"] for r in rows],
++    dump(stage/"per_unit.json",dict(raw=raw,retrieval=retrieval,predictability=predictions,families=[r["family"] for r in rows],
+                                     recognition_ids=list(dev_ids),hmdb_lock_sha=sha(AN/"instance_aware/hmdb51_lock.json")))
+-    rec={k:compare(v) for k,v in retrieval.items()}
+-    dump(DEST/"retrieval.json",rec)
+-    power=read(OUT/"evaluation_readiness.json")
+-    dump(DEST/"development_power.json",joint_development_power(retrieval["clean"],
+-        power["paired_sd_historical_single_contrast"],power["historical_sd_upper95"]))
++    rec={k:compare(v,focal,controls) for k,v in retrieval.items()}
++    dump(stage/"retrieval.json",rec)
++    if not baseline:
++        power=read(OUT/"evaluation_readiness.json")
++        dump(stage/"development_power.json",joint_development_power(retrieval["clean"],
++            power["paired_sd_historical_single_contrast"],power["historical_sd_upper95"]))
+     outcomes,valid,native=score_banks(banks,"C/clean",[w["family"] for w in windows],fit)
+     geom={}
+     for cond in ("clean","shifted","light","equal_clean_light"):
+@@ -84,16 +94,16 @@
+             left,right=outcomes[a+"/clean"],outcomes[a+"/light"]
+             return {key:.5*(v+right[key]) for key,v in left.items()}
+         geom[cond]=dict(arms={a:{k:ci(v) for k,v in series(a).items()} for a in ARMS},
+-                        contrasts={"S_minus_"+a:difference(series("S"),series(a)) for a in ("C","M")})
+-    dump(DEST/"geometry.json",dict(geometry=geom,validity=valid,own_valid_points=native))
++                        contrasts={focal+"_minus_"+a:difference(series(focal),series(a)) for a in controls})
++    dump(stage/"geometry.json",dict(geometry=geom,validity=valid,own_valid_points=native))
+     groups=[np.flatnonzero(labels==c) for c in np.unique(labels)]
+-    functional={k:semantic_scores({a:raw[a][k] for a in ARMS},hg["eval"] if k=="hmdb" else groups,k=="hmdb")
++    functional={k:semantic_scores({a:raw[a][k] for a in ARMS},hg["eval"] if k=="hmdb" else groups,k=="hmdb",focal,controls)
+                 for k in ("category","nearest","reviewed_category","reviewed_nearest","hmdb")}
+     functional["hmdb_cross_class_source_tokens_in_both_subsets"]=len({r["source"] for r in hg["fit"]}&{r["source"] for r in hg["eval"]})
+-    dump(DEST/"functional.json",functional)
++    dump(stage/"functional.json",functional)
+     def paired_metric(arr):
+         return dict(by_arm={a:paired_family(v) for a,v in arr.items()},contrasts={
+-            "S_minus_"+a:paired_family(np.asarray(arr["S"])-arr[a]) for a in ("C","M")})
++            focal+"_minus_"+a:paired_family(np.asarray(arr[focal])-arr[a]) for a in controls})
+     auxiliary={tag:paired_metric({a:raw[a][tag] for a in ARMS}) for tag in ("viewpoint_mae","historical_small_pair_d5")}
+     auxiliary["predictability"]={}
+     for mode in predictions["C"]:
+@@ -105,7 +115,17 @@
+                 arr[a]=np.array(cond["copy_error"])-cond["q_error"] if key=="error_gain_over_copy" else cond[key]
+             d[key]=paired_metric(arr)
+         auxiliary["predictability"][mode]=d
+-    dump(DEST/"auxiliary.json",auxiliary)
++    dump(stage/"auxiliary.json",auxiliary)
++    if baseline:
++        dispersion={a:collapse_stats(clean[a].reshape(-1,768)) for a in ARMS}
++        support=all(geom["clean"]["contrasts"]["C_minus_Random"][k]["point"] is not None for k in ("d5","paired","jerk"))
++        numeric=all(np.isfinite(z).all() for z in clean.values()) and dispersion["C"]["mean_variance"]>1e-8 and dispersion["C"]["normalized_effective_rank"] is not None and support
++        rules=dict(numeric=bool(numeric),retrieval=rec["clean"]["mAP"]["contrasts"]["C_minus_Random"]["point"]>.005,
++                   secondary=any(functional[k]["contrasts"]["C_minus_Random"]["point"]>.01 for k in ("category","hmdb")))
++        dump(OUT/"baseline_decision.json",dict(passed=all(rules.values()),gates=rules,dispersion=dispersion,
++             clean_retrieval=rec["clean"]["mAP"],functional={k:v for k,v in functional.items() if k in ("category","hmdb","nearest")},
++             protocol_sha256=sha(OUT/"protocol.json"),scope="revised development only"))
++        return
+     group,counts=blocks([r["family"] for r in rows])
+     preserve={}
+     for a in ARMS:
+@@ -121,7 +141,7 @@
+         require(spec.shape==(10001,2),"Incomplete spectrum")
+         preserve[a]=dict(rank=spec[:,0],variance=spec[:,1],within=ordered@raw[a]["within"]/len(rows),d90=ordered@raw[a]["d90"]/len(rows))
+     ratios={a:{k:ci(v/preserve["C"][k]) for k,v in preserve[a].items()} for a in ("M","S")}
+-    dump(DEST/"preservation.json",dict(by_arm=summary(preserve),ratios_to_C=ratios))
++    dump(stage/"preservation.json",dict(by_arm=summary(preserve),ratios_to_C=ratios))
+     gn=geom["clean"]["contrasts"]["S_minus_C"]
+     valid_direction=all(gn[k]["point"] is not None and gn[k]["point"]<0 and native["S/clean"][k] is not None and
+                         native["C/clean"][k] is not None and native["S/clean"][k]<native["C/clean"][k] for k in ("d5","paired","jerk"))
+@@ -138,9 +158,9 @@
+                 eligible_to_request_more_investment=all(clean_gates.values()) and all(extra.values()),
+                 independent_status="DEVELOPMENT_ONLY",selection_counts=dict(sel),mode_counts=dict(modes),
+                 both_observations_selected=all(sel[k]>0 for k in (0,1)))
+-    dump(DEST/"decision.json",result)
++    dump(stage/"decision.json",result)
+
+
+ if __name__=="__main__":
+     with threadpool_limits(4):
+-        program()
++        program("--baseline" in sys.argv[1:])
+--- a/expanded_train_formation_ssl.py
++++ b/expanded_train_formation_ssl.py
+@@ -65,7 +65,7 @@
+     with np.load(OUT/"schedule.npz") as data:
+         plan=data["photo"],data["window"]
+     history={}
+-    remaining=dict.fromkeys(("C","M","S"),15360)
++    remaining=dict.fromkeys(("M","S"),15360)
+     ref=None
+     initial_sem=None
+     os.environ["FORMATION_WARMUP_STEPS"]=str((10*len(photos)+239)//240)
+@@ -167,9 +167,12 @@
+ def launch():
+     locked_inputs()
+     ledger=read(OUT/"gpu_ledger.json")
+-    prior=read(OUT/"prior_allocation.json")["cumulative"]
++    gate=read(OUT/"baseline_decision.json")
++    require(gate["passed"] and gate["protocol_sha256"]==__import__("hashlib").sha256((OUT/"protocol.json").read_bytes()).hexdigest(),"Task gate failed")
++    base=read(OUT/"baseline_ledger.json")
++    prior=base["prior_gpu_hours"]+base["gpu_hours"]
+     require(ledger["status"]=="timed" and ledger["gpu_hours"]<=.5,"Preflight did not pass")
+-    projection=forecast([read(OUT/f"preflight_rank{r}.json") for r in (0,1)],prior)
++    projection=forecast([read(OUT/f"preflight_rank{r}.json") for r in (0,1)],prior,{"M":15360,"S":15360})
+     json_write(OUT/"budget_gate.json",projection)
+     require(projection["decision"]!="HOLD_COMPUTE","Full comparison exceeds 12 GPU-hours")
+     path=OUT/"production_ledger.json"
+--- a/formation_tmux.sh
++++ b/formation_tmux.sh
+@@ -4,7 +4,7 @@
+ set -euo pipefail
+ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ root=$(cd "$script_dir/../../../.." && pwd)
+-session=smoothie-formation-15360
++session=smoothie-formation-task-gate
+ export PYTHONPATH="$script_dir:$root/src:$root/scripts:$root/scripts/analysis${PYTHONPATH:+:$PYTHONPATH}"
+ python_bin=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
+
+@@ -12,7 +12,7 @@
+     shift
+     cd "$root"
+     export SMOOTHIE_FORMATION_PHASE=train
+-    folder="$root/outputs/smoothie_analysis/formation_ssl_15360"
++    folder="$root/outputs/smoothie_analysis/formation_ssl_task_gate"
+     telemetry=$(mktemp "$folder/gpu_usage_XXXXXXXX.csv")
+     export SMOOTHIE_FORMATION_TELEMETRY="${telemetry%.csv}"
+     printf 'GPU samples: %s\n' "$telemetry"
+--- a/run_gated.sh
++++ b/run_gated.sh
+@@ -2,9 +2,14 @@
+ set -euo pipefail
+ impl=$(cd -- "$(dirname -- "$0")" && pwd)
+ folder=$(dirname "$impl")
+-python_bin=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
+-"$python_bin" "$impl/expanded_train_formation_ssl.py"
+-if "$python_bin" -c 'import json,sys;sys.exit(json.load(open(sys.argv[1]))["status"]!="TRAINING_COMPLETE")' "$folder/training_decision.json"; then
+-    CUDA_VISIBLE_DEVICES=0 "$python_bin" "$impl/expanded_eval_formation_ssl.py"
+-    CUDA_VISIBLE_DEVICES='' "$python_bin" "$impl/expanded_summarize.py"
++py=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
++export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=1
++FORMATION_EVAL_PHASE=baseline CUDA_VISIBLE_DEVICES=0 "$py" "$impl/expanded_eval_formation_ssl.py"
++CUDA_VISIBLE_DEVICES='' "$py" "$impl/expanded_summarize.py" --baseline
++if "$py" -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["passed"])' "$folder/baseline_decision.json"; then
++    "$py" "$impl/expanded_train_formation_ssl.py"
++    if "$py" -c 'import json,sys;sys.exit(json.load(open(sys.argv[1]))["status"]!="TRAINING_COMPLETE")' "$folder/training_decision.json"; then
++        FORMATION_EVAL_PHASE=final CUDA_VISIBLE_DEVICES=0 "$py" "$impl/expanded_eval_formation_ssl.py"
++        CUDA_VISIBLE_DEVICES='' "$py" "$impl/expanded_summarize.py"
++    fi
+ fi
+--- a/task_statistics.py
++++ b/task_statistics.py
+@@ -15,13 +15,13 @@
+     return ci(weights@values/len(values))
+
+
+-def semantic_scores(raw, grouped, hmdb=False):
++def semantic_scores(raw, grouped, hmdb=False, focal="S", controls=("C","M")):
+     def resample(val):
+         pt,bs=video(val,grouped) if hmdb else macro(val,grouped)
+         return np.r_[pt,bs]
+     samples={k:resample(np.asarray(v)) for k,v in raw.items()}
+     return dict(by_arm={a:ci(s) for a,s in samples.items()},
+-                contrasts={"S_minus_"+a:ci(samples["S"]-samples[a]) for a in ("C","M")})
++                contrasts={focal+"_minus_"+a:ci(samples[focal]-samples[a]) for a in controls})
+
+
+ def spectrum(z,counts):

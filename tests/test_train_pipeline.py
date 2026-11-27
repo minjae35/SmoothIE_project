@@ -1,4 +1,5 @@
 import ast
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -131,7 +132,10 @@ class TrainPipelineTest(unittest.TestCase):
         self.assertEqual(len({draw["spin_id"] for draw in plan["draws"]}), 400)
 
     def test_real_catalog_pairs_use_passed_views(self):
-        catalog = __import__("json").loads((ROOT / "outputs" / "smoothie_train" / "pair_catalog.json").read_text())
+        path = ROOT / "outputs" / "smoothie_train" / "pair_catalog.json"
+        if not path.is_file():
+            self.skipTest("requires the separately retained training pair catalog")
+        catalog = json.loads(path.read_text())
         self.assertTrue(catalog["views_filtered"])
         for row in catalog["spins"]:
             allowed = set(row["passed"])

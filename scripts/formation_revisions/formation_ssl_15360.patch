@@ -1,0 +1,415 @@
+--- a/expanded_eval_formation_ssl.py
++++ b/expanded_eval_formation_ssl.py
+@@ -75,7 +75,7 @@
+     models = {}
+     for arm in ARMS:
+         ckpt = torch.load(OUT/(arm+".pt"), map_location="cpu", weights_only=True)
+-        require((ckpt["arm"],ckpt["step"],ckpt["seed"])==(arm,6144,0),"Incomplete endpoint")
++        require((ckpt["arm"],ckpt["step"],ckpt["seed"])==(arm,15360,0),"Incomplete endpoint")
+         model = FormationEncoder()
+         model.load_state_dict(ckpt["model"])
+         models[arm] = model.to("cuda",memory_format=torch.channels_last).eval()
+--- a/expanded_formation_abo_lock.py
++++ b/expanded_formation_abo_lock.py
+@@ -8,10 +8,9 @@
+ from pathlib import Path
+
+ from smoothie.data.abo import ROI_AZIMUTHS
+-from smoothie.data.store import dataset_root
+
+-ROOT = Path(__file__).resolve().parents[1]
+-OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_v3"
++ROOT = Path(__file__).resolve().parents[4]
++OUT = ROOT / "outputs/smoothie_analysis/formation_ssl_15360"
+ MAIN = ROOT / "outputs/smoothie_analysis/smooth_representation_v1/main_seed0"
+ EXPECTED = "13603cc256794ae9e0537106700dc4b30ac7da31b21b7bd7d61bf2cf5d7b188e"
+
+@@ -47,12 +46,11 @@
+     with gzip.open(ledger, "rt") as stream:
+         published = list(csv.DictReader(stream))
+     require(len(rows) == len(published), "Ledger length changed")
+-    data_root = dataset_root("formation_data")
+     spin = []
+     for i, (r, pub) in enumerate(zip(rows, published)):
+         if r["source"] != "spin":
+             continue
+-        path = data_root / pub["path"]
++        path = Path("/workspace/datasets") / pub["path"]
+         require(int(pub["row"]) == i and path == Path(r["path"]) and
+                 all(str(r[k]) == pub[k] for k in ("role","source","group","family","category","spin","az","sha")),
+                 "CSV does not match pinned manifest")
+--- a/expanded_formation_baseline.py
++++ b/expanded_formation_baseline.py
+@@ -90,12 +90,12 @@
+
+
+ def quality(history,initial_sem,final_sem):
+-    first,last=history[0],history[6144]
++    first,last=history[0],history[15360]
+     loss_ci=interval(last["loss"]-first["loss"])
+     pos_ci=interval(last["top1"]-first["top1"])
+     sem_ci=interval(final_sem-initial_sem)
+     adjacent=[]
+-    for a,b in ((5120,5632),(5632,6144)):
++    for a,b in ((14336,14848),(14848,15360)):
+         la,lb=history[a]["loss"].mean(),history[b]["loss"].mean()
+         adjacent.append(dict(loss_relative=float(abs(lb-la)/la),
+                              top1_absolute=float(abs(history[b]["top1"].mean()-history[a]["top1"].mean()))))
+--- a/expanded_formation_batches.py
++++ b/expanded_formation_batches.py
+@@ -26,10 +26,10 @@
+ STD = (.229,.224,.225)
+
+
+-def schedule(windows):
++def schedule(windows, count):
+     rng = np.random.default_rng(0)
+-    original = np.concatenate([rng.permutation(24576) for _ in range(60)])
+-    for boundary in range(24576,len(original),24576):
++    original = np.concatenate([rng.permutation(count) for _ in range((15360*240+count-1)//count)])
++    for boundary in range(count,15360*240,count):
+         # Only a batch spanning two permutations can repeat an original.
+         offset = boundary % 240
+         if not offset:
+@@ -51,10 +51,10 @@
+     mass = np.array([w.sum() for w in weights])
+     cdf = [(w/w.sum()).cumsum() for w in weights]
+     draws = []
+-    for _ in range(6144):
++    for _ in range(15360):
+         selected = rng.choice(len(pools),16,replace=False,p=mass/mass.sum())
+         draws.append([pools[g][min(len(pools[g])-1,np.searchsorted(cdf[g],rng.random()))] for g in selected])
+-    return original.reshape(-1,240),np.array(draws)
++    return original[:15360*240].reshape(-1,240),np.array(draws)
+
+
+ def coverage(draws, windows):
+@@ -99,7 +99,7 @@
+     """One local batch per update. A worker's augmentation seed depends only on step and slot."""
+     def __init__(self, photos, rows, windows, plan, rank, start, stop):
+         super().__init__()
+-        if len(photos) != 24576 or rank not in (0,1) or not 0 <= start < stop <= 6144:
++        if len(photos) != int(plan[0].max())+1 or rank not in (0,1) or not 0 <= start < stop <= 15360:
+             raise ValueError("Invalid v3 data contract")
+         self.photos,self.rows,self.windows = photos,rows,windows
+         self.plan,self.rank,self.start,self.stop = plan,rank,start,stop
+--- a/expanded_formation_cost.py
++++ b/expanded_formation_cost.py
+@@ -112,7 +112,7 @@
+
+
+ def forecast(timed,spent,remaining=None):
+-    remaining=remaining or dict.fromkeys(("C","M","S"),6144)
++    remaining=remaining or dict.fromkeys(("C","M","S"),15360)
+     seconds={a:max(r[a]["p90_seconds"] for r in timed) for a in remaining}
+     train=sum(seconds[a]*n for a,n in remaining.items())*2/3600
+     overhead=sum(v["conservative_gpu_hours"] for v in read(OUT/"ancillary_timing.json").values())
+--- a/expanded_formation_preflight.py
++++ b/expanded_formation_preflight.py
+@@ -31,7 +31,7 @@
+     for name,digest in lock.get("code_sha256",{}).items():
+         require(sha(Path(__file__).parent/name)==digest,f"Locked implementation changed: {name}")
+     photos = read(OUT/"imagenet_fit.json")
+-    require(len(photos)==24576 and len(set(photos))==24576,"Incorrect ImageNet fit paths")
++    require(len(photos)==len(set(photos))==lock["active_fit"],"Incorrect ImageNet fit paths")
+     return photos
+
+
+--- a/expanded_formation_ssl.py
++++ b/expanded_formation_ssl.py
+@@ -118,11 +118,12 @@
+
+
+ def learning_rate(step):
+-    if not 1 <= step <= 6144:
++    warm = int(os.environ["FORMATION_WARMUP_STEPS"])
++    if not 1 <= step <= 15360:
+         raise ValueError("step outside locked schedule")
+-    if step <= 256:
+-        return .30 * step/256
+-    return .15*(1+cos(pi*(step-256)/(6144-256)))
++    if step <= warm:
++        return 1.20 * step/warm
++    return .60*(1+cos(pi*(step-warm)/(15360-warm)))
+
+
+ def gradients(loss, params, retain):
+@@ -211,9 +212,13 @@
+     with torch.no_grad():
+         if not torch.stack([v.isfinite().all() for v in vel]).all().item():
+             raise FloatingPointError("Nonfinite update")
++        if arm=="C" and (step==1 or step%128==0 or step==int(os.environ["FORMATION_WARMUP_STEPS"])):
++            pn=dot(params,params).sqrt()
++            log["parameter_norm"]=float(pn)
++            log["relative_update_norm"]=float(lr*dot(vel,vel).sqrt()/pn)
+         for p,v in zip(params,vel):
+             p.add_(v,alpha=-lr)
+     buffers[:] = vel
+     if os.environ.get("SMOOTHIE_FORMATION_PHASE") == "train":
+-        progress("Train",arm,step,6144,log)
++        progress("Train",arm,step,15360,log)
+     return log
+--- a/expanded_train_formation_ssl.py
++++ b/expanded_train_formation_ssl.py
+@@ -65,19 +65,23 @@
+     with np.load(OUT/"schedule.npz") as data:
+         plan=data["photo"],data["window"]
+     history={}
+-    remaining=dict.fromkeys(("C","M","S"),6144)
++    remaining=dict.fromkeys(("C","M","S"),15360)
+     ref=None
+     initial_sem=None
++    os.environ["FORMATION_WARMUP_STEPS"]=str((10*len(photos)+239)//240)
++    init=torch.load(OUT/"seed0_init.pt",map_location="cpu",weights_only=True)
++    require(init["step"]==0 and init["seed"]==0 and all(b is None for b in init["buffers"]),"Invalid initial state")
+     for arm in remaining.copy():
+         torch.manual_seed(0)
+         net=nn.SyncBatchNorm.convert_sync_batchnorm(FormationEncoder()).to(device,memory_format=torch.channels_last)
++        net.load_state_dict(init["model"],strict=True)
+         ddp=DistributedDataParallel(net,device_ids=[rank])
+         buffers=[None]*len(list(net.parameters()))
+         if arm=="C":
+             checkpoint(OUT/"initial.pt",net,buffers,arm,0)
+             if rank==0:
+                 history[0]=monitor(net)
+-                initial_sem=semantic(net)
++                initial_sem=np.load(OUT/"initial_semantic_locked.npy")
+                 np.savez(OUT/"C_monitor_0000.npz",**history[0])
+                 np.save(OUT/"C_semantic_0000.npy",initial_sem)
+             dist.barrier()
+@@ -85,10 +89,10 @@
+             if ref is None:
+                 ref=torch.load(OUT/"C_fit_reference.pt",map_location="cpu",weights_only=True)
+         ddp.train()
+-        dataset=RankBatches(photos,rows,windows,plan,rank,0,6144)
++        dataset=RankBatches(photos,rows,windows,plan,rank,0,15360)
+         itr=dataset.timed_loader()
+         step_times=[]
+-        for n in range(6144):
++        for n in range(15360):
+             start=time.monotonic()
+             (ix,img,ids),_=next(itr)
+             require(ix==n,"Arm data order drift")
+@@ -107,26 +111,30 @@
+             dist.all_reduce(local_p90,op=dist.ReduceOp.MAX)
+             step_times.clear()
+             if rank==0:
+-                remaining[arm]=6144-n-1
++                remaining[arm]=15360-n-1
+                 for r in timed:r[arm]["p90_seconds"]=max(float(local_p90),r[arm]["p90_seconds"])
+                 if arm=="C":
+                     history[n+1]=monitor(net)
+-                    np.savez(OUT/f"C_monitor_{n+1:04}.npz",**history[n+1])
++                    panel=history[n+1]
++                    np.savez(OUT/f"C_monitor_{n+1:04}.npz",**panel)
++                    if not all(np.isfinite(v).all() for v in panel.values()) or panel["variance"]<=1e-8:
++                        json_write(OUT/"training_decision.json",dict(status="BASELINE_UNDERTRAINED_OR_UNSTABLE",step=n+1,reason="nonfinite_or_collapsed_monitor"))
++                        stop=1
+                 ledger=read(OUT/"production_ledger.json")
+                 spent=ledger["prior_gpu_hours"]+2*(time.time()-ledger["start_unix"])/3600
+                 pred=forecast(timed,spent,remaining)
+                 # Consume only the remaining portion of the C-panel reserve as those
+                 # measured tasks finish. Final evaluation reserve is kept throughout.
+                 costs=read(OUT/"ancillary_timing.json")
+-                finished_fraction=(n+2)/6145 if arm=="C" else 1.
++                finished_fraction=(n+2)/15361 if arm=="C" else 1.
+                 completed_monitor=costs["C_monitor_128"]["conservative_gpu_hours"]*finished_fraction
+                 if arm!="C":completed_monitor+=costs["semantic_224"]["conservative_gpu_hours"]+costs["C_fit_reference"]["conservative_gpu_hours"]
+                 pred["reserved_ancillary_gpu_hours"]=max(0.,2.-completed_monitor,pred["raw_remaining_ancillary"]-completed_monitor)
+                 pred["total_gpu_hours"]=spent+pred["training_gpu_hours"]+pred["reserved_ancillary_gpu_hours"]
+-                stop=int(pred["total_gpu_hours"]>12)
++                stop=stop or int(pred["total_gpu_hours"]>12)
+                 pred["decision"]="STOP_BUDGET" if stop else "CONTINUE"
+                 json_write(OUT/f"{arm}_budget_{n+1:04}.json",pred)
+-                if stop:json_write(OUT/"training_decision.json",dict(status="STOP_BUDGET",arm=arm,step=n+1))
++                if pred["total_gpu_hours"]>12:json_write(OUT/"training_decision.json",dict(status="STOP_BUDGET",arm=arm,step=n+1))
+             flag=torch.tensor(stop,device=device)
+             dist.broadcast(flag,0)
+             if flag.item():
+@@ -137,7 +145,7 @@
+             ok=0
+             if rank==0:
+                 final=semantic(net)
+-                np.save(OUT/"C_semantic_6144.npy",final)
++                np.save(OUT/"C_semantic_15360.npy",final)
+                 assessment=quality(history,initial_sem,final)
+                 json_write(OUT/"C_quality.json",assessment)
+                 ok=int(assessment["passed"])
+@@ -145,27 +153,28 @@
+                     result=anchor(net,windows,device)
+                     torch.save(result,OUT/"C_fit_reference.pt")
+                 else:
+-                    json_write(OUT/"training_decision.json",dict(status="BASELINE_UNDERTRAINED_OR_UNSTABLE",arm=arm,step=6144))
++                    json_write(OUT/"training_decision.json",dict(status="BASELINE_UNDERTRAINED_OR_UNSTABLE",arm=arm,step=15360))
+             flag=torch.tensor(ok,device=device)
+             dist.broadcast(flag,0)
+             if not flag.item():
+                 dist.destroy_process_group();return
+         del ddp,net,buffers
+         torch.cuda.empty_cache()
+-    if rank==0:json_write(OUT/"training_decision.json",dict(status="TRAINING_COMPLETE",step=6144))
++    if rank==0:json_write(OUT/"training_decision.json",dict(status="TRAINING_COMPLETE",step=15360))
+     dist.destroy_process_group()
+
+
+ def launch():
+     locked_inputs()
+     ledger=read(OUT/"gpu_ledger.json")
++    prior=read(OUT/"prior_allocation.json")["cumulative"]
+     require(ledger["status"]=="timed" and ledger["gpu_hours"]<=.5,"Preflight did not pass")
+-    projection=forecast([read(OUT/f"preflight_rank{r}.json") for r in (0,1)],ledger["gpu_hours"])
++    projection=forecast([read(OUT/f"preflight_rank{r}.json") for r in (0,1)],prior)
+     json_write(OUT/"budget_gate.json",projection)
+     require(projection["decision"]!="HOLD_COMPUTE","Full comparison exceeds 12 GPU-hours")
+     path=OUT/"production_ledger.json"
+     start=time.time()
+-    entry=dict(prior_gpu_hours=ledger["gpu_hours"],start_unix=start,status="reserved",devices=2)
++    entry=dict(prior_gpu_hours=prior,start_unix=start,status="reserved",devices=2)
+     with path.open("x") as f:json.dump(entry,f)
+     os.environ["SMOOTHIE_FORMATION_PHASE"]="train"
+     process=subprocess.Popen([sys.executable,"-m","torch.distributed.run","--standalone","--nproc_per_node=2",__file__,"--worker"],
+@@ -175,7 +184,7 @@
+         costs=read(OUT/"ancillary_timing.json")
+         training_side=sum(costs[k]["conservative_gpu_hours"] for k in ("C_monitor_128","semantic_224","C_fit_reference"))
+         final_eval_reserve=max(0.,projection["reserved_ancillary_gpu_hours"]-training_side)
+-        code=process.wait(timeout=max(.1,(12-ledger["gpu_hours"]-final_eval_reserve)*1800-8))
++        code=process.wait(timeout=max(.1,(12-prior-final_eval_reserve)*1800-8))
+         entry["status"]="finished" if code==0 else "failed"
+     except subprocess.TimeoutExpired:
+         entry["status"]="STOP_BUDGET"
+@@ -184,6 +193,7 @@
+             os.killpg(process.pid,signal.SIGKILL);process.wait()
+         entry["gpu_hours"]=2*(time.time()-start)/3600
+         json_write(path,entry)
++    require(entry["status"]=="finished","Training process stopped: "+entry["status"])
+
+
+ if __name__=="__main__":
+--- a/formation_tmux.sh
++++ b/formation_tmux.sh
+@@ -3,16 +3,16 @@
+ # be passed as argv and keeps ownership of its own data, quality and budget gates.
+ set -euo pipefail
+ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+-root=$(dirname "$script_dir")
+-session=smoothie-formation-v3
+-export PYTHONPATH="$root/src:$script_dir${PYTHONPATH:+:$PYTHONPATH}"
++root=$(cd "$script_dir/../../../.." && pwd)
++session=smoothie-formation-15360
++export PYTHONPATH="$script_dir:$root/src:$root/scripts:$root/scripts/analysis${PYTHONPATH:+:$PYTHONPATH}"
+ python_bin=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
+
+ if [[ ${1:-} == --inside ]]; then
+     shift
+     cd "$root"
+     export SMOOTHIE_FORMATION_PHASE=train
+-    folder="$root/outputs/smoothie_analysis/formation_ssl_v3"
++    folder="$root/outputs/smoothie_analysis/formation_ssl_15360"
+     telemetry=$(mktemp "$folder/gpu_usage_XXXXXXXX.csv")
+     export SMOOTHIE_FORMATION_TELEMETRY="${telemetry%.csv}"
+     printf 'GPU samples: %s\n' "$telemetry"
+@@ -24,10 +24,10 @@
+ fi
+
+ if (( $# == 0 )); then
+-    set -- "$python_bin" "$script_dir/formation_preflight.py"
++    set -- "$python_bin" "$script_dir/expanded_formation_preflight.py"
+ fi
+ # Check before creating a session or starting telemetry. The actual launcher
+ # also rechecks its locks before reserving any GPU time.
+-(cd "$root" && "$python_bin" -c 'from formation_preflight import locked_inputs; locked_inputs()')
++(cd "$root" && "$python_bin" -c 'from expanded_formation_preflight import locked_inputs; locked_inputs()')
+ tmux new-session -d -s "$session" -c "$root" bash "$script_dir/formation_tmux.sh" --inside "$@"
+ printf 'Attach with: tmux attach -t %s\n' "$session"
+--- /dev/null
++++ b/run_gated.sh
+@@ -0,0 +1,10 @@
++#!/usr/bin/env bash
++set -euo pipefail
++impl=$(cd -- "$(dirname -- "$0")" && pwd)
++folder=$(dirname "$impl")
++python_bin=${FORMATION_PYTHON:-/venv/smoothie/bin/python}
++"$python_bin" "$impl/expanded_train_formation_ssl.py"
++if "$python_bin" -c 'import json,sys;sys.exit(json.load(open(sys.argv[1]))["status"]!="TRAINING_COMPLETE")' "$folder/training_decision.json"; then
++    CUDA_VISIBLE_DEVICES=0 "$python_bin" "$impl/expanded_eval_formation_ssl.py"
++    CUDA_VISIBLE_DEVICES='' "$python_bin" "$impl/expanded_summarize.py"
++fi
+--- /dev/null
++++ b/seal_expansion.py
+@@ -0,0 +1,76 @@
++"""Seal new cohort/schedule and reuse unchanged, hash-checked v3 panels and cost measurements."""
++import hashlib
++import json
++import os
++from pathlib import Path
++
++import numpy as np
++from expanded_formation_abo_lock import OUT,ROOT,read,require,sha
++from expanded_formation_batches import schedule,coverage
++from expanded_formation_crop_cache import file_sha
++
++OLD=OUT.parent/"formation_ssl_v3"
++
++def save(name,value):
++    tmp=(OUT/name).with_suffix(".pending")
++    tmp.write_text(json.dumps(value,allow_nan=False)+"\n")
++    tmp.replace(OUT/name)
++
++def main():
++    require(not (OUT/"data_lock.json").exists(),"Already sealed")
++    impl=Path(__file__).parent
++    prior=read(OLD/"data_lock.json")
++    approved=read(OLD/"c_diagnostic/proposed_run.json")
++    for n,h in prior["files"].items():
++        require(sha(OLD/n)==h,"Original lock changed: "+n)
++    for src,dst in [
++            ("abo_cpu_cache","abo_cpu_cache"),("abo_fit_windows.json","abo_fit_windows.json"),
++            ("imagenet_monitor.json","imagenet_monitor.json"),("imagenet_semantic.json","imagenet_semantic.json"),
++            ("initial.pt","seed0_init.pt"),("C_semantic_0000.npy","initial_semantic_locked.npy"),
++            ("evaluation_readiness.json","evaluation_readiness.json"),("gpu_ledger.json","gpu_ledger.json"),
++            ("c_diagnostic/gpu_ledger.json","prior_allocation.json"),("c_diagnostic/proposed_run.json","approved_plan.json")]:
++        target=OUT/dst
++        if not target.exists():target.symlink_to(os.path.relpath(OLD/src,OUT))
++    require(sha(OUT/"seed0_init.pt")==approved["basis"]["initial_model_sha256"],"Wrong random initialization")
++    with np.load(OLD/"c_diagnostic/per_class.npz") as z:
++        require(np.array_equal(np.load(OUT/"initial_semantic_locked.npy"),z["initial_224_z768"]),"Initial scores differ")
++    crops=read(OUT/"abo_cpu_cache/receipt.json")
++    require(file_sha(OUT/"abo_cpu_cache/fit128.npy")==crops["crop_sha"] and sha(OUT/"abo_cpu_cache/ids.npy")==crops["ids_sha"],"Crop cache changed")
++    windows=read(OUT/"abo_fit_windows.json")
++    roles=read(OUT/"expanded_roles.json");count=len(roles["fit"])
++    original=read(OLD/"imagenet_id_subset/roles.json")
++    require(all(roles[k]==original[k] for k in ('reference','query','monitor')) and roles['fit'][:24576]==original['fit'],"Roles changed")
++    require(len(set(h for rr in roles.values() for _,h in rr))==count+14096 and 24576<count<=65531,"Duplicate or unexpected size")
++    photos,win=schedule(windows,count)
++    freq=np.bincount(photos.ravel(),minlength=count)
++    require(photos.shape==(15360,240) and freq.max()-freq.min()<=1 and all(len(set(batch))==240 for batch in photos),"Exposure drift")
++    require(win.shape==(15360,16) and all(len({windows[i]["group"] for i in batch})==16 for batch in win),"ABO groups repeated")
++    np.savez(OUT/"schedule.npz",photo=photos.astype(np.int32),window=win.astype(np.int32))
++    save("coverage.json",dict(photo_min=int(freq.min()),photo_max=int(freq.max()),photo_total=int(freq.sum()),**coverage(win,windows)))
++    costs=read(OLD/"ancillary_timing.json")
++    for k in ("remaining_units","conservative_gpu_hours"):
++        costs["C_monitor_128"][k]*=31/13
++    save("ancillary_timing.json",costs)
++    for rank in (0,1):
++        name=f"preflight_rank{rank}.json"
++        timing=read(OLD/name)
++        for arm,v in approved["budget"]["p90_seconds"].items():
++            timing[arm]["p90_seconds"]=max(timing[arm]["p90_seconds"],v)
++        save(name,timing)
++    dev=read(OLD/"development_readout_lock.json")
++    for name,h in dev["files"].items():
++        require(sha(ROOT/name)==h,"Original evaluation logic changed: "+name)
++    dev["files"][str((impl/"expanded_eval_formation_ssl.py").relative_to(ROOT))]=sha(impl/"expanded_eval_formation_ssl.py")
++    dev["files"][str((impl/"expanded_summarize.py").relative_to(ROOT))]=sha(impl/"expanded_summarize.py")
++    dev["training_gate"]="All 3 registered 15360-step endpoints"
++    save("development_readout_lock.json",dev)
++    files=[f.name for f in OUT.iterdir() if f.is_file() and (f.suffix in (".json",".npz",".npy",".pt"))]
++    save("data_lock.json",dict(status="LOCKED",active_fit=count,warmup_steps=(10*count+239)//240,source_sha256=sha(OLD/"data_lock.json"),
++         prior_gpu_hours=approved["budget"]["cumulative_before"],train_contract=approved["common"],gates=approved["gates"],
++         lr_stability="finite velocities every step; global relative step norm sampled at step 1, every 128 and peak; inspect C monitor at 512-step intervals including first after peak",
++         data_checks=dict(expansion_candidates=40955,extra_exclusions=65531-count,distinct_active_sha=count+14096,
++                          official_test_direct_sha256=False,official_test_check="metadata size + content MD5; prior family and component audit retained"),
++         files={n:sha(OUT/n) for n in files},code_sha256={f.name:sha(f) for f in impl.iterdir() if f.suffix in (".py",".sh")}))
++    print("Sealed",count,"photo exposure",int(freq.min()),int(freq.max()),flush=True)
++
++if __name__=="__main__":main()

@@ -12,6 +12,7 @@ import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -661,7 +662,8 @@ def evaluate(model, images, dev_rows, dev_pairs, dev_windows, proposed_table, fr
         encoded.update(dict(zip(chunk, vectors)))
     spins = [row["spin_id"] for row in dev_rows]
     matrix = np.stack([np.stack([encoded[(spin, azimuth)] for azimuth in range(72)]) for spin in spins])
-    base = score_candidate(proposed_table, matrix, frozen_table, dev_rows, dev_pairs, LOW, HIGH, dev_windows, spins)
+    low, high = motion_thresholds()
+    base = score_candidate(proposed_table, matrix, frozen_table, dev_rows, dev_pairs, low, high, dev_windows, spins)
     table = {(spin, azimuth): matrix[index, azimuth] for index, spin in enumerate(spins) for azimuth in range(72)}
     families = family_scores(proposed_table, table, dev_windows, lambda _window: True)
     coarse = defaultdict(list)
@@ -682,16 +684,27 @@ def evaluate(model, images, dev_rows, dev_pairs, dev_windows, proposed_table, fr
         "proposed_p90": float(np.quantile(baseline, 0.9)),
     }
     turning["passed"] = bool(turning["mean"] <= turning["proposed_mean"] + 2.0 and turning["p90"] <= turning["proposed_p90"] + 2.0)
-    structure = structure_report(table, dev_rows, dev_pairs, LOW, HIGH)
-    frozen_structure = structure_report(frozen_table, dev_rows, dev_pairs, LOW, HIGH)
+    structure = structure_report(table, dev_rows, dev_pairs, low, high)
+    frozen_structure = structure_report(frozen_table, dev_rows, dev_pairs, low, high)
     d5 = float(np.mean(list(column(structure["distances"], "d5").values())))
     frozen_d5 = float(np.mean(list(column(frozen_structure["distances"], "d5").values())))
     model.train()
     return {"base": base, "families": families, "turning": turning, "d5_versus_frozen": {"point": d5, "frozen": frozen_d5, "passed": bool(d5 <= 0.95 * frozen_d5)}, "preservation": base["preservation"]}
 
 
-LOW = float(json.loads((ROOT / "outputs/abo_prep/train_tertiles.json").read_text())["edges"]["small_max"])
-HIGH = float(json.loads((ROOT / "outputs/abo_prep/train_tertiles.json").read_text())["edges"]["moderate_max"])
+@cache
+def motion_thresholds() -> tuple[float, float]:
+    path = ROOT / "outputs/abo_prep/train_tertiles.json"
+    edges = json.loads(path.read_text())["edges"]
+    return float(edges["small_max"]), float(edges["moderate_max"])
+
+
+def __getattr__(name: str):
+    # Historical evaluators import these constants directly.
+    if name in ("LOW", "HIGH"):
+        low, high = motion_thresholds()
+        return low if name == "LOW" else high
+    raise AttributeError(name)
 
 
 def train_role(role: str, images, schedule, references, frozen_preserve, caps, device, dev_bundle) -> dict:
@@ -823,7 +836,8 @@ def main() -> None:
     dev_rows = family_rows(dev_names)
     dev_pairs = load_pair_table({row["spin_id"] for row in dev_rows})
     from pilot_second_order import collect_windows
-    dev_windows = collect_windows(dev_rows, dev_pairs, LOW, HIGH)
+    low, high = motion_thresholds()
+    dev_windows = collect_windows(dev_rows, dev_pairs, low, high)
     views = needed_views(pool["windows"], schedule, dev_rows)
     progress("schedule", families=len(pool["families"]), spins=len(pool["spins"]), windows=len(pool["windows"]), audit_overlap=len(set(pool["families"]) & pool["audit"]), views=len(views), dev_windows=len(dev_windows))
     images = load_images(views)
