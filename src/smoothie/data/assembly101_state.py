@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 
 from smoothie.data.assembly101 import (
     CHANGE_FRACTION,
@@ -140,6 +141,89 @@ def cut_between(rois: list[np.ndarray | None], times: np.ndarray, start: float, 
         samples.append(rois[index])
         cursor += CUT_STEP
     return crosses_cut(samples)
+
+
+def interior_parts(image: np.ndarray) -> list[tuple[float, float, int]]:
+    """Colored parts that sit inside the crop, rather than the person or the rig.
+
+    A part touching the border is the person walking in, or a pole leaving the
+    frame. A long thin part is a bar of the rig. The remaining parts are the
+    assembly pieces.
+    """
+    rgb = np.asarray(image, dtype=np.float64)
+    if rgb.ndim != 3 or rgb.shape[2] < 3:
+        return []
+    if rgb.max() > 1.0:
+        rgb = rgb / 255.0
+    peak = rgb[..., :3].max(axis=2)
+    base = rgb[..., :3].min(axis=2)
+    saturation = np.where(peak > 0, (peak - base) / np.maximum(peak, 1e-6), 0.0)
+    colored = (saturation > 0.32) & (peak > 50.0 / 255.0)
+    labeled, count = ndimage.label(colored)
+    height, width = colored.shape
+    parts = []
+    for index in range(1, count + 1):
+        ys, xs = np.nonzero(labeled == index)
+        area = int(len(ys))
+        if area < max(8, int(0.0015 * height * width)):
+            continue
+        if ys.min() <= 1 or xs.min() <= 1 or ys.max() >= height - 2 or xs.max() >= width - 2:
+            continue
+        box_h = int(ys.max() - ys.min() + 1)
+        box_w = int(xs.max() - xs.min() + 1)
+        if area / float(box_h * box_w) < 0.25:
+            continue
+        if max(box_h, box_w) > 3.0 * min(box_h, box_w):
+            continue
+        parts.append((float(ys.mean()), float(xs.mean()), area))
+    return parts
+
+
+def object_visible(image: np.ndarray, minimum: float = 0.008) -> bool:
+    """The crop contains enough of an assembly part to be a training view."""
+    height, width = np.asarray(image).shape[:2]
+    return sum(area for _y, _x, area in interior_parts(image)) >= minimum * height * width
+
+
+def _parts_match(left: tuple[float, float, int], right: tuple[float, float, int], scale: float) -> bool:
+    distance = ((left[0] - right[0]) ** 2 + (left[1] - right[1]) ** 2) ** 0.5
+    small, large = sorted((left[2], right[2]))
+    return distance <= 0.08 * scale and small >= 0.67 * large
+
+
+def object_changed(before: np.ndarray, after: np.ndarray, minimum: float = 0.003) -> bool:
+    """True when assembly parts appear, disappear, or move. Hand motion does not count."""
+    left = interior_parts(before)
+    right = interior_parts(after)
+    used = set()
+    unmatched = 0
+    scale = float(max(np.asarray(before).shape[:2]))
+    for part in left:
+        match = None
+        for index, other in enumerate(right):
+            if index in used:
+                continue
+            if _parts_match(part, other, scale):
+                match = index
+                break
+        if match is None:
+            unmatched += part[2]
+        else:
+            used.add(match)
+    unmatched += sum(part[2] for index, part in enumerate(right) if index not in used)
+    height, width = np.asarray(before).shape[:2]
+    return unmatched >= minimum * height * width
+
+
+def triplet_image_issue(
+    anchor: np.ndarray, anchor_future: np.ndarray, positive: np.ndarray, negative: np.ndarray
+) -> str | None:
+    """Reject a triplet whose stored views hide the object, or whose negative is only the hands."""
+    if not object_visible(anchor) or not object_visible(positive):
+        return "hidden"
+    if not object_changed(anchor, anchor_future) or not object_changed(positive, negative):
+        return "hands"
+    return None
 
 
 def negative_ok(
@@ -420,10 +504,14 @@ def triplet_frame_indices(item: dict, pts: list[np.ndarray]) -> dict:
     negative_frame, _negative_error = nearest_frame(
         pts[item["other"]], float(item["other_time"]) + int(item["sign"]) * NEGATIVE_SHIFT
     )
+    anchor_future, _future_error = nearest_frame(
+        pts[item["anchor"]], float(item["anchor_time"]) + int(item["sign"]) * NEGATIVE_SHIFT
+    )
     return {
         "anchor_frame": int(anchor_frame),
         "positive_frame": int(positive_frame),
         "negative_frame": int(negative_frame),
+        "anchor_future_frame": int(anchor_future),
     }
 
 

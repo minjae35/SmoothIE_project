@@ -1,0 +1,72 @@
+protocol: smooth_representation_v1
+revision: 1.1
+status: design_locked
+# All learned arms share frozen encoder, preprocessing, trainable tensor shapes,
+# samples, initialization, update count and globally scheduled learning rate.
+candidate: patch_order
+arms:
+  cls_base:    {input: cls,       auxiliary: none}
+  patch_base:  {input: cls_patch, auxiliary: none}
+  cls_order:   {input: cls,       auxiliary: ordered}
+  patch_order: {input: cls_patch, auxiliary: ordered}
+  patch_copy:  {input: cls_patch, auxiliary: current_only}
+  patch_order_no_ab: {input: cls_patch, auxiliary: ordered, smooth_ab: false}
+references: [frozen_dinov2, historical_proposed_500, historical_control_2000, historical_candidate_2000]
+seeds: {development: 0, replication: [1, 2], bootstrap: 0}
+encoder: {name: dinov2_vitb14, crop: 224, dim: 768, patch_grid: 16, pooled_grid: 2, frozen: true}
+head: {width: 256, activation: gelu, init_output: zero, residual_max_l2: 0.35}
+data:
+  abo_source: outputs/smoothie_train/pair_catalog.json
+  abo_group_split: outputs/abo_prep/split.json
+  historical_caps: outputs/smoothie_analysis/instance_aware/reference_caps.json
+  geometry_dev: {families: 64, windows: 1199}
+  monitor_fraction_by_group: 0.05
+  diversity_training: [abo_catalog_train, co3dv2_existing_train]
+  preservation_draws: {abo_spin: 64, abo_catalog: 32, co3dv2: 32}
+  prohibited_for_training_and_new_evaluation: [historical_official_test, opened_icubworld, washington_historical_test]
+  washington_independent_eligible: false
+loss:
+  common_weights: {smooth_ab: 1.0, structural_hinge: 1.0, teacher_neighbors: 1.0, point_fidelity: 1.0}
+  auxiliary_weight: 1.0
+  cosine_temperature: 0.10
+  geometry_windows_per_step: 16
+  motion_windows_per_step: 16
+  other_families_per_motion_window: 8
+  delta_indices: 1
+  target_horizon_indices: 2
+optimizer: {type: AdamW, lr: 0.0003, weight_decay: 0.01, grad_clip: 1.0, warmup_fraction_first_epoch: 0.1}
+schedule:
+  pilot_updates_max: 250
+  monitor_interval_epochs: 1
+  plateau_relative: 0.01
+  plateau_patience_epochs: 3
+  first_lr_multiplier: 0.3
+  budget_review_interval_epochs: 8
+  overfit_relative: 0.02
+evaluation:
+  bootstrap_draws: 10000
+  confidence: 0.95
+  local_d5_ratio_max: 0.95
+  fixed_e_and_jerk_relative_drop_min: 0.10
+  rank_and_variance_ratio_min: 0.90
+  d90_ratio_range: [0.90, 1.10]
+  category_noninferiority: -0.01
+  identity_map_noninferiority: -0.002
+  identity_r1_noninferiority: -0.005
+  viewpoint_mae_increase_max_deg: 2.5
+  utility_superiority: {identity_map: 0.005, multiview_macro_top1: 0.01}
+  predictive_interaction_practical: 0.02
+  utility_familywise_alpha: 0.05
+  replicate_seeds_before_opening: [0, 1, 2]
+
+review:
+  smoothness_contrast: [patch_order, patch_order_no_ab]
+  downstream_tasks: [core50_same_category_retrieval, abo_multiview_category, hmdb51_train_partition_action]
+  required_video_reporting: true
+  required_video_improvement: false
+  d_minus_f_downstream_holm_family: [retrieval_map, multiview_macro_top1, action_macro_top1]
+  co3d_smoothness_eligible: false
+  independent_provenance: [unexposed_public, prospective_capture]
+  power_before_full_training: {target: 0.80, one_sided_alpha: 0.05, superiority_design_effect_multiple: 2, noninferiority_design_delta: 0}
+  convergence: {diagnose_each_arm: true, common_endpoint_primary: true, sensitivity_endpoint: per_arm_monitor_best, undertrained_claim: unconfirmed}
+  budget_epoch_scenarios: [1, 8, 16]

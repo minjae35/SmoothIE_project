@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from smoothie.data.assembly101 import stratum_of
+from smoothie.data.assembly101 import stratum_of, view_window
 from smoothie.data.assembly101_state import (
     ambiguity_seconds,
     camera_shift,
@@ -20,6 +20,9 @@ from smoothie.data.assembly101_state import (
     correspondence_ranges,
     extra_fit_recordings,
     negative_ok,
+    object_changed,
+    object_visible,
+    triplet_image_issue,
     page_rows,
     progress_bar,
     run_interior,
@@ -385,6 +388,28 @@ class StableStateTests(unittest.TestCase):
                 decision = quality_gate(cache)
                 self.assertFalse(decision["training_allowed"])
                 self.assertNotIn("timecode", decision["reason"])
+
+    def test_hand_motion_is_not_an_object_change_and_a_hidden_part_is_rejected(self):
+        left, top, side = view_window(0, 1920, 1080)
+        self.assertEqual((left, top, side), (420, 0, 1080))
+        left, top, side = view_window(2, 1920, 1080)
+        self.assertEqual((left, top, side), (720, 600, 480))
+        before = np.full((96, 96, 3), 230, dtype=np.uint8)
+        after = before.copy()
+        before[40:58, 40:58] = (180, 40, 40)
+        after[40:58, 40:58] = (180, 40, 40)
+        after[:18, :] = (200, 160, 130)
+        self.assertTrue(object_visible(before))
+        self.assertFalse(object_changed(before, after))
+        moved = before.copy()
+        moved[40:58, 40:58] = 230
+        moved[60:78, 60:78] = (180, 40, 40)
+        self.assertTrue(object_changed(before, moved))
+        empty = np.full((96, 96, 3), 230, dtype=np.uint8)
+        self.assertFalse(object_visible(empty))
+        self.assertEqual(triplet_image_issue(before, after, before, after), "hands")
+        self.assertEqual(triplet_image_issue(empty, empty, before, moved), "hidden")
+        self.assertIsNone(triplet_image_issue(before, moved, before, moved))
 
 
 if __name__ == "__main__":

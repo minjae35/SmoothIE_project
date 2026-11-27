@@ -39,11 +39,12 @@ from smoothie.data.assembly101 import (  # noqa: E402
     recording_order,
     select_times,
     stratum_of,
+    view_window,
 )
-from smoothie.data.assembly101_state import extra_fit_recordings, progress_bar, published_cache_issue  # noqa: E402
+from smoothie.data.assembly101_state import extra_fit_recordings, progress_bar, published_cache_issue, triplet_image_issue  # noqa: E402
 
 MANIFEST = ROOT / "scripts" / "assembly101_rgb_manifest.json"
-STATE_SCAN_VERSION = 2
+STATE_SCAN_VERSION = 3
 CHECK_FIT_COUNT = 3
 
 
@@ -149,9 +150,7 @@ def save_partial(cache: Path, record: dict, scanned: dict, stats: dict) -> dict:
     }
     path = partial_path(cache, scanned["recording"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(payload) + "\n")
-    temporary.replace(path)
+    write_json(path, payload, indent=None)
     payload["eligible"] = {int(second): int(stratum) for second, stratum in payload["eligible"].items()}
     return payload
 
@@ -257,9 +256,9 @@ def clear_published(cache: Path) -> None:
             path.unlink()
 
 
-def write_json(path: Path, payload) -> None:
+def write_json(path: Path, payload, *, indent: int | None = 2) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2) + "\n")
+    temporary.write_text(json.dumps(payload, indent=indent) + "\n")
     temporary.replace(path)
 
 
@@ -283,24 +282,30 @@ def extract_selected(
     for name, rows in diagnostic["recordings"].items():
         for row in rows:
             entries.append(("diagnostic", row))
-    count = len(entries) * 3
-    frames = np.lib.format.open_memmap(frames_path or (cache / "frames.npy"), mode="w+", dtype=np.uint8, shape=(count, 224, 224, 3))
     plans = []
     needed: dict[str, list[set[int]]] = {}
-    cursor = 0
     for split, row in entries:
         item = lookup[(row["recording"], int(row["t"]))]
-        cameras = (int(item["anchor"]), int(item["other"]), int(item["other"]))
-        picks = (int(item["anchor_frame"]), int(item["positive_frame"]), int(item["negative_frame"]))
-        slots = []
+        cameras = (
+            int(item["anchor"]),
+            int(item["other"]),
+            int(item["other"]),
+            int(item["anchor"]),
+        )
+        picks = (
+            int(item["anchor_frame"]),
+            int(item["positive_frame"]),
+            int(item["negative_frame"]),
+            int(item["anchor_future_frame"]),
+        )
         for camera_index, frame_index in zip(cameras, picks):
             needed.setdefault(row["recording"], [set(), set(), set()])[camera_index].add(frame_index)
-            slots.append(cursor)
-            cursor += 1
-        plans.append({"split": split, "row": row, "cameras": cameras, "picks": picks, "slots": slots})
+        plans.append({"split": split, "row": row, "cameras": cameras, "picks": picks})
     grouped_plans: dict[str, list[dict]] = {}
     for plan in plans:
         grouped_plans.setdefault(plan["row"]["recording"], []).append(plan)
+    kept = []
+    removed = {"hidden": 0, "hands": 0}
     for name, group in grouped_plans.items():
         meta = scanned[name]
         paths = {camera: videos / "recordings" / name / camera for camera in CAMERAS}
@@ -310,15 +315,30 @@ def extract_selected(
         def read_camera(camera: int) -> dict[int, np.ndarray]:
             if not per_camera[camera]:
                 return {}
-            return reader(paths[CAMERAS[camera]], per_camera[camera], int(meta["width"][camera]), int(meta["height"][camera]))
+            window = view_window(camera, int(meta["width"][camera]), int(meta["height"][camera]))
+            return reader(paths[CAMERAS[camera]], per_camera[camera], int(meta["width"][camera]), int(meta["height"][camera]), window)
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             decoded = list(pool.map(read_camera, range(3)))
         for plan in group:
-            for camera_index, frame_index, slot in zip(plan["cameras"], plan["picks"], plan["slots"]):
-                frames[slot] = decoded[camera_index][frame_index]
+            images = [decoded[camera][frame] for camera, frame in zip(plan["cameras"], plan["picks"])]
+            issue = triplet_image_issue(images[0], images[3], images[1], images[2])
+            if issue:
+                removed[issue] += 1
+                continue
+            kept.append((plan, images[:3]))
+    count = len(kept) * 3
+    frames = np.lib.format.open_memmap(
+        frames_path or (cache / "frames.npy"), mode="w+", dtype=np.uint8, shape=(count, 224, 224, 3)
+    )
     index = []
-    for plan in plans:
+    cursor = 0
+    for plan, images in kept:
+        slots = []
+        for image in images:
+            frames[cursor] = image
+            slots.append(cursor)
+            cursor += 1
         row = plan["row"]
         index.append(
             {
@@ -326,13 +346,18 @@ def extract_selected(
                 "recording": row["recording"],
                 "t": row["t"],
                 "stratum": row["stratum"],
-                "frames": plan["slots"],
+                "frames": slots,
                 "role": recordings[row["recording"]]["role"],
             }
         )
     frames.flush()
     del frames
-    write_json(index_path or (cache / "frame_index.json"), index)
+    destination = index_path or (cache / "frame_index.json")
+    write_json(destination, index)
+    write_json(
+        destination.with_name("image_filter.json"),
+        {"kept": len(kept), "removed_hidden": removed["hidden"], "removed_hands": removed["hands"]},
+    )
     return cursor
 
 

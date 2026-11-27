@@ -30,7 +30,7 @@ CROP = 224
 LUMA = np.asarray((0.2989, 0.5870, 0.1140), dtype=np.float64)
 
 UNVERIFIED_WITHOUT_VIDEO = (
-    "SMPTE timecode is present and is the official common clock",
+    "a shared clock is present in the released files; container SMPTE was absent on the pilot",
     "a burned-in timecode lies inside the center square",
     "real frame spacing, drops, and duplicate RGB frames",
     "16000 fit times and every diagnostic recording are reachable",
@@ -112,6 +112,19 @@ def center_square(width: int, height: int) -> tuple[int, int, int]:
     left = (width - side) // 2
     top = (height - side) // 2
     return left, top, side
+
+
+def view_window(camera: int, width: int, height: int) -> tuple[int, int, int]:
+    """Square used for one fixed camera. left, top, side.
+
+    The two elevated cameras keep the center square. The third camera looks
+    along the near edge of the table, and the center square is mostly the rig.
+    Its square stays on that near edge for every frame.
+    """
+    if int(camera) != 2:
+        return center_square(width, height)
+    side = min(width, height, max(1, int(round(height * 480 / 1080))))
+    return (width - side) // 2, height - side, side
 
 
 def grayscale(image: np.ndarray) -> np.ndarray:

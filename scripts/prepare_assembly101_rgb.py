@@ -62,6 +62,10 @@ MANIFEST = ROOT / "scripts" / "assembly101_rgb_manifest.json"
 SCAN_VERSION = 1
 
 
+class SyncSignalError(RuntimeError):
+    """Synchronization requires separate evidence before this recording can be used."""
+
+
 class StableVideoError(RuntimeError):
     """The file itself cannot supply this recording. Safe to resume past it."""
 
@@ -108,7 +112,7 @@ def probe_header(path: Path) -> tuple[str, int, int]:
             width = int(stream["width"])
             height = int(stream["height"])
     if timecode is None:
-        raise StableVideoError("missing SMPTE timecode")
+        raise SyncSignalError("missing SMPTE timecode")
     if width is None or height is None:
         raise StableVideoError("missing video dimensions")
     return timecode, width, height
@@ -148,14 +152,23 @@ def open_video(path: Path) -> tuple[Stream, int, int]:
     return Stream(pts=pts, smpte_start=smpte_seconds(text)), width, height
 
 
-def model_frame(frame: np.ndarray) -> np.ndarray:
-    left, top, side = center_square(frame.shape[1], frame.shape[0])
+def model_frame(frame: np.ndarray, window: tuple[int, int, int] | None = None) -> np.ndarray:
+    if window is None:
+        left, top, side = center_square(frame.shape[1], frame.shape[0])
+    else:
+        left, top, side = window
     square = np.ascontiguousarray(frame[top : top + side, left : left + side])
     image = Image.fromarray(square).resize((224, 224), Image.Resampling.BILINEAR)
     return np.asarray(image, dtype=np.uint8)
 
 
-def decode_indices(path: Path, indices: set[int] | list[int], width: int, height: int) -> dict[int, np.ndarray]:
+def decode_indices(
+    path: Path,
+    indices: set[int] | list[int],
+    width: int,
+    height: int,
+    window: tuple[int, int, int] | None = None,
+) -> dict[int, np.ndarray]:
     """Read the requested frame numbers in one FFmpeg pass. Indices are PTS order."""
     wanted = sorted({int(index) for index in indices})
     if not wanted:
@@ -200,7 +213,7 @@ def decode_indices(path: Path, indices: set[int] | list[int], width: int, height
             if len(raw) != frame_bytes:
                 raise RuntimeError(f"ffmpeg returned {len(raw)} bytes for frame {index} of {path.name}")
             frame = np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3)
-            images[index] = model_frame(frame)
+            images[index] = model_frame(frame, window)
         leftover = process.stdout.read(1)
         if leftover:
             raise RuntimeError(f"ffmpeg returned extra pixels for {path.name}")
@@ -267,7 +280,13 @@ def group_by_keyframe(indices: list[int], key_indices: list[int]) -> dict[int, l
     return groups
 
 
-def decode_indices_sparse(path: Path, indices: set[int] | list[int], width: int, height: int) -> dict[int, np.ndarray]:
+def decode_indices_sparse(
+    path: Path,
+    indices: set[int] | list[int],
+    width: int,
+    height: int,
+    window: tuple[int, int, int] | None = None,
+) -> dict[int, np.ndarray]:
     """Read only the keyframe groups that contain the requested frames.
 
     The 224 result matches decode_indices. A group that does not come back intact
@@ -280,7 +299,7 @@ def decode_indices_sparse(path: Path, indices: set[int] | list[int], width: int,
     if wanted[-1] >= len(pts):
         raise RuntimeError(f"{path.name} has no frame {wanted[-1]}")
     groups = group_by_keyframe(wanted, keys)
-    left, top, side = center_square(width, height)
+    left, top, side = center_square(width, height) if window is None else window
     frame_bytes = side * side * 3
 
     def read_group(start: int) -> dict[int, np.ndarray]:
@@ -322,9 +341,9 @@ def decode_indices_sparse(path: Path, indices: set[int] | list[int], width: int,
             for part in pool.map(read_group, list(groups)):
                 images.update(part)
     except RuntimeError:
-        return decode_indices(path, wanted, width, height)
+        return decode_indices(path, wanted, width, height, window)
     if sorted(images) != wanted:
-        return decode_indices(path, wanted, width, height)
+        return decode_indices(path, wanted, width, height, window)
     return images
 
 
@@ -415,6 +434,8 @@ def partial_paths(cache: Path, recording: str) -> tuple[Path, Path]:
 def partial_is_reusable(saved: dict, files: dict, scan_version: int = SCAN_VERSION) -> bool:
     if saved.get("scan_version") != scan_version or saved.get("status") not in {"ready", "blocked"}:
         return False
+    if saved.get("status") == "blocked" and saved.get("reason") == "missing SMPTE timecode":
+        return False
     saved_sha = saved.get("sha256") or {}
     saved_bytes = saved.get("bytes") or {}
     for camera, row in files.items():
@@ -429,6 +450,10 @@ def load_partial(cache: Path, recording: str, files: dict) -> dict | None:
         return None
     saved = json.loads(json_path.read_text())
     if not partial_is_reusable(saved, files):
+        if saved.get("status") == "blocked" and saved.get("reason") == "missing SMPTE timecode":
+            stale = json_path.with_suffix(".stale.json")
+            if not stale.exists():
+                json_path.rename(stale)
         return None
     if saved["status"] == "blocked":
         return saved

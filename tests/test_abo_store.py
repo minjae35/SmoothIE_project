@@ -101,6 +101,8 @@ class AboStoreTest(unittest.TestCase):
 
     def test_saved_filter_selects_1972_train_and_418_val(self):
         prep = Path(__file__).resolve().parents[1] / "outputs" / "abo_prep"
+        if not (prep / "spin_records.jsonl").is_file():
+            self.skipTest("requires the separately retained ABO per-spin quality records")
         quality = load_pair_eligibility(prep / "spin_records.jsonl", prep / "train_tertiles.json")
         chosen = select_spins_to_store(
             load_json(prep / "spin_measurements.json"),

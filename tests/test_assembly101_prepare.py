@@ -15,8 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from diagnose_assembly101_sync import container_signals, diagnose_recording, overlay_hint  # noqa: E402
 from prepare_assembly101_rgb import (  # noqa: E402
     SCAN_VERSION,
+    SyncSignalError,
+    StableVideoError,
     decode_indices,
     load_partial,
     open_video,
@@ -68,7 +71,7 @@ class ResumeTest(unittest.TestCase):
         files[CAMERAS[0]] = {"sha256": "other", "bytes": files[CAMERAS[0]]["bytes"]}
         self.assertFalse(partial_is_reusable(saved, files))
 
-    def test_blocked_recording_stays_blocked(self):
+    def test_other_block_at_the_current_version_is_reused(self):
         with tempfile.TemporaryDirectory() as folder:
             cache = Path(folder)
             payload = {
@@ -79,12 +82,31 @@ class ResumeTest(unittest.TestCase):
                 "sha256": {camera: row["sha256"] for camera, row in _files().items()},
                 "bytes": {camera: row["bytes"] for camera, row in _files().items()},
                 "eligible": {},
-                "reason": "missing SMPTE timecode",
+                "reason": "the cameras have no common time overlap",
             }
             save_partial(cache, payload)
             loaded = load_partial(cache, "rec", _files())
             self.assertEqual(loaded["status"], "blocked")
             self.assertNotIn("pts", loaded)
+
+    def test_missing_smpte_block_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            payload = {
+                "scan_version": 1,
+                "status": "blocked",
+                "recording": "rec",
+                "role": "fit",
+                "sha256": {camera: row["sha256"] for camera, row in _files().items()},
+                "bytes": {camera: row["bytes"] for camera, row in _files().items()},
+                "eligible": {},
+                "reason": "missing SMPTE timecode",
+            }
+            save_partial(cache, payload)
+            self.assertIsNone(load_partial(cache, "rec", _files()))
+            self.assertFalse((cache / "partial" / "rec.json").exists())
+            self.assertTrue((cache / "partial" / "rec.stale.json").exists())
+            self.assertFalse(issubclass(SyncSignalError, StableVideoError))
 
 
 class GateTest(unittest.TestCase):
@@ -158,6 +180,63 @@ class DecodeTest(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(sought.stdout, b"")
+
+
+class SyncDiagnosisTest(unittest.TestCase):
+    def test_container_timecode_is_reported_without_declaring_sync(self):
+        empty = container_signals({"format": {"tags": {}}, "streams": []})
+        self.assertFalse(empty["container_smpte_present"])
+        self.assertFalse(empty["sync_verified"])
+        self.assertFalse(empty["start_pts_equated"])
+        tagged = container_signals({"format": {"tags": {"TIMECODE": "01:00:00:00"}}, "streams": []})
+        self.assertTrue(tagged["container_smpte_present"])
+        self.assertFalse(tagged["sync_verified"])
+        tmcd = container_signals({"streams": [{"codec_name": "tmcd", "codec_tag_string": "tmcd", "codec_type": "data"}]})
+        self.assertTrue(tmcd["container_smpte_present"])
+        self.assertFalse(tmcd["sync_verified"])
+
+    def test_overlay_hint_does_not_accept_a_changing_center(self):
+        self.assertEqual(overlay_hint({"top_left": 12.0, "top_right": 0.0, "bottom_left": 0.0, "bottom_right": 0.0, "center": 1.0}), "top_left")
+        self.assertIsNone(overlay_hint({"top_left": 12.0, "top_right": 0.0, "bottom_left": 0.0, "bottom_right": 0.0, "center": 10.0}))
+
+    def test_different_start_pts_are_not_treated_as_one_clock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            recording = "rec"
+            video_dir = root / "videos" / "recordings" / recording
+            video_dir.mkdir(parents=True)
+            offsets = (0, 1.5, 3.0)
+            for camera, offset in zip(CAMERAS, offsets):
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-y",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "color=c=gray:s=32x32:r=10:d=2",
+                        "-vf",
+                        f"setpts=PTS+{offset}/TB,format=rgb24",
+                        "-frames:v",
+                        "20",
+                        "-c:v",
+                        "libx264",
+                        "-pix_fmt",
+                        "yuv420p",
+                        str(video_dir / camera),
+                    ],
+                    check=True,
+                )
+            payload = diagnose_recording(root / "videos", recording, root / "out")
+            self.assertFalse(payload["sync_verified"])
+            self.assertFalse(payload["shared_clock_assumed"])
+            self.assertFalse(payload["start_pts_equated"])
+            self.assertFalse(payload["container_smpte_present"])
+            self.assertGreater(payload["start_time_span"], 1.0)
+            self.assertTrue((root / "out" / "sync_diagnosis.json").exists())
+            self.assertTrue(any((root / "out" / "crops").glob("*.png")))
 
 
 if __name__ == "__main__":

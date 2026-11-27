@@ -33,7 +33,7 @@ from measure_assembly101_visual_sync import (  # noqa: E402
     refine_peak,
     window_starts,
 )
-from smoothie.data.assembly101 import CAMERAS, CUT_STEP, center_square, frame_interval  # noqa: E402
+from smoothie.data.assembly101 import CAMERAS, CUT_STEP, center_square, frame_interval, view_window  # noqa: E402
 from smoothie.data.assembly101_state import (  # noqa: E402
     ambiguity_seconds,
     clock_from_state_windows,
@@ -150,8 +150,8 @@ def decoder_prefix(sample: Path) -> list[str]:
     return list(_DECODER_PREFIX)
 
 
-def decode_center(path: Path, width: int, height: int, count: int, prefix: list[str] | None = None) -> np.ndarray:
-    left, top, side = center_square(width, height)
+def decode_center(path: Path, width: int, height: int, count: int, prefix: list[str] | None = None, camera: int = 0) -> np.ndarray:
+    left, top, side = view_window(camera, width, height)
     command = [
         "ffmpeg",
         "-v",
@@ -320,7 +320,7 @@ def scan_recording(videos: Path, recording: str, log=None) -> dict:
 
     def decode_camera(item: dict) -> tuple[np.ndarray, list[np.ndarray | None], float]:
         decode_started = time.perf_counter()
-        frames = decode_center(item["path"], item["width"], item["height"], len(item["pts"]), prefix)
+        frames = decode_center(item["path"], item["width"], item["height"], len(item["pts"]), prefix, CAMERAS.index(item["camera"]))
         energy = np.full(len(item["pts"]), np.nan)
         energy[1:] = frame_energies(frames)
         steps = int(np.floor(float(item["pts"][-1]) / interval)) + 1
