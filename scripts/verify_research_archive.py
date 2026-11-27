@@ -37,7 +37,7 @@ def verify(local):
     cohort = read(MAIN / "training_cohort.json")
     decision = read(MAIN / "development_decision.json")
     verify_digest(ROOT / "configs/smooth_representation_v1.yaml", lock["config_sha"])
-    verify_digest(ROOT / "protocols/smooth_representation_v1.md", pilot["protocol_sha"])
+    verify_digest(ROOT / "docs/smooth_representation_v1.md", pilot["protocol_sha"])
     verify_digest(ROOT / "scripts/summarize_smooth_representation.py", read(MAIN / "evaluator_receipt.json")["sha256"])
     for name, sha in completion["results"].items():
         verify_digest(MAIN / name, sha)
@@ -55,7 +55,7 @@ def verify(local):
         for key, value in decision["means"][name].items():
             if key in row:
                 check(float(row[key]) == value, f"{name} {key}")
-    with gzip.open(ROOT / "research/training_images.csv.gz", "rt", newline="") as handle:
+    with gzip.open(ROOT / "docs/records/training_images.csv.gz", "rt", newline="") as handle:
         counts = Counter()
         memberships = defaultdict(set)
         for index, row in enumerate(csv.DictReader(handle)):
@@ -69,7 +69,7 @@ def verify(local):
         check(memberships["fit", field].isdisjoint(memberships["monitor", field]), field)
     epochs = completion["epochs"]
     expected = {(arm, epoch, panel) for arm in arms for epoch in range(1, epochs + 1) for panel in ("fit", "monitor")}
-    with (ROOT / "research/epoch_curves.csv").open(newline="") as handle:
+    with (ROOT / "docs/records/epoch_curves.csv").open(newline="") as handle:
         for row in csv.DictReader(handle):
             arm, epoch, panel = row["arm"], int(row["epoch"]), row["panel"]
             expected.remove((arm, epoch, panel))

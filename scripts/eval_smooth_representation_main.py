@@ -67,7 +67,7 @@ def prepare_readout():
     assert len(wins)==1199
     plan=prediction_plan(rows,wins)
     path=DEST/'dev_readout_lock.json'
-    lock=dict(protocol=sha256(ROOT/'protocols/smooth_representation_main.md'),families=[r['family'] for r in rows],plan=plan,
+    lock=dict(protocol=sha256(ROOT/'docs/smooth_representation_main.md'),families=[r['family'] for r in rows],plan=plan,
               video=sha256(AN/'instance_aware/hmdb51_lock.json'),multiview=sha256(AN/'instance_aware/multiview_lock.json'))
     if path.exists():assert read(path)==lock
     else:dump(path,lock)

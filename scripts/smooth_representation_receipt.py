@@ -46,7 +46,7 @@ def main():
     cache = [read(p) for p in sorted(OUT.glob('cache_*/done.json'))]
     assert all(c['manifest_sha']==sha256(OUT/'manifest.json') for c in cache)
     assert checks['config_sha']==sha256(ROOT/'configs/smooth_representation_v1.yaml')
-    assert sha256(OUT/'protocol.lock.md')==sha256(ROOT/'protocols/smooth_representation_v1.md')
+    assert sha256(OUT/'protocol.lock.md')==sha256(ROOT/'docs/smooth_representation_v1.md')
     save('receipt.json',dict(arms=done,group_family_hash_disjoint=True,abo_protected_id_overlap=0,
          code_sha=code,protocol_sha=sha256(OUT/'protocol.lock.md'),manifest_sha=sha256(OUT/'manifest.json'),
          power_sha=sha256(OUT/'power.json'),cache=cache,torch=torch.__version__,cuda=torch.version.cuda,
