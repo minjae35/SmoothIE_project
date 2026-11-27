@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-OUT = Path(__file__).resolve().parent
-ROOT = OUT.parents[2]
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "abo2000_multiview_diagnosis"
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'scripts')]
 from eval_instance_aware_multiview import product_types, unit_mean
 from eval_instance_aware_retrieval import load_student
@@ -21,6 +21,7 @@ def read(path):
     return json.loads(path.read_text())
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     output = OUT / 'features.npz'
     if output.exists():
         raise FileExistsError(output)

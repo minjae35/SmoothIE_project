@@ -7,9 +7,9 @@ import numpy as np
 import torch
 from torch import nn
 
-OUT=Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "frozen_invertible_pilot"
 AN=OUT.parent
-ROOT=OUT.parents[2]
 sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'src')]
 from train_instance_aware import build_pool,lock_schedule
 from pilot_whole_partial import frame_path

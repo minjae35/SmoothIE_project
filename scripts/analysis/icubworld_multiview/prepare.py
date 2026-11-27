@@ -6,7 +6,8 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "icubworld_multiview"
 DATA = Path('/workspace/datasets/iCubWorld_Transformations')
 SOURCE = json.loads((OUT/'source.json').read_text())
 CATEGORIES = 'bodylotion book cellphone flower glass hairbrush hairclip mouse mug ovenglove pencilcase perfume remote ringbinder soapdispenser sodabottle sprayer squeezer sunglasses wallet'.split()

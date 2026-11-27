@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-OUT=Path(__file__).resolve().parent
-ROOT=OUT.parents[2]
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "abo_information_audit"
 sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'src')]
 from pilot_whole_partial import official_crop
 from cache_anchor_motion import choose_families, family_rows
@@ -18,6 +18,7 @@ def read(path):
     return json.loads(path.read_text())
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     rows=family_rows(choose_families()['internal_dev'])
     assert len(rows)==64
     passed={r['spin_id']:set(map(int,r['passed'])) for r in read(ROOT/'outputs/smoothie_train/pair_catalog.json')['spins']}

@@ -5,9 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 
-OUT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "abo2000_constrained_linear"
 AN = OUT.parent
-ROOT = OUT.parents[2]
 sys.path[:0] = [str(ROOT/'src'),str(ROOT/'scripts')]
 from eval_instance_aware_retrieval import load_student
 from train_instance_aware import FourBlockStudent, encode_chunks

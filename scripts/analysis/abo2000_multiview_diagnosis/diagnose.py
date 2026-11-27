@@ -6,7 +6,8 @@ import numpy as np
 from scipy.stats import spearmanr
 from sklearn.linear_model import LogisticRegression
 
-OUT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "abo2000_multiview_diagnosis"
 ABO = OUT.parent/'abo_only_2000'
 ROLES = ('control','candidate')
 def read(p):

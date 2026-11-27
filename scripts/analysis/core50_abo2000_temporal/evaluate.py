@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-OUT = Path(__file__).resolve().parent
-ROOT = OUT.parents[2]
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "core50_abo2000_temporal"
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 from analyze_core50_trajectory import load_frame
 from eval_instance_aware_retrieval import load_student

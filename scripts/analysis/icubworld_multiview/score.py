@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 from prepare import CATEGORIES
 
-OUT=Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "icubworld_multiview"
 ROLES=('frozen','proposed','control','candidate')
 
 def unit(x):

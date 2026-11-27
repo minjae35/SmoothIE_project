@@ -9,6 +9,7 @@ from smoothie.models.smoothie import normalize_uint8
 from cache_anchor_motion import sha256,PROPOSED_SHA
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     start=monotonic()
     sched,keys,squares,ends=layout()
     index={k:i for i,k in enumerate(keys)}

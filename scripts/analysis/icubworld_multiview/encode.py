@@ -7,8 +7,8 @@ import numpy as np
 import torch
 from PIL import Image
 
-OUT=Path(__file__).resolve().parent
-ROOT=OUT.parents[2]
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "outputs" / "smoothie_analysis" / "icubworld_multiview"
 sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'src')]
 from eval_instance_aware_retrieval import load_student
 from train_instance_aware import FourBlockStudent,encode_chunks

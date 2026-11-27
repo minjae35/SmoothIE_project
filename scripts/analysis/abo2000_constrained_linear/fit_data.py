@@ -5,6 +5,7 @@ from smoothie.data.abo import ROI_AZIMUTHS
 from train_instance_aware import build_pool
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     p=OUT/'fit.npz'
     assert not p.exists()
     old=np.load(OLD/'features.npz')
