@@ -5,5 +5,6 @@ manifests/
 outputs/
 __pycache__/
 *.pyc
+*.part
 .pytest_cache/
 .cursor/
