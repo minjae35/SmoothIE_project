@@ -1,0 +1,150 @@
+{
+  "scope": "Development-only common-direction pilot endpoints. Same clean references and identical queries across all models. No protected cohorts or new training. No alternative severity or model selection.",
+  "prior": "Prior Gaussian and viewpoint-gap used DINOv2/500-step distillation; prior Formation lighting C/M/S used distinct heads; reuse C lighting results. Prior common-direction pilot reports clean tasks and paired edge geometry, no downstream stress contrasts.",
+  "inputs": {
+    "outputs/smoothie_analysis/common_direction_pilot/Control_1024.pt": "76940bf853a745434bbfb7ce028494d30b22f816d4bcb3ee1338ab97358b1795",
+    "outputs/smoothie_analysis/common_direction_pilot/Proposed_1024.pt": "fa4062acad1c12237d50dc51d64fc4c80cfe0e771b64007e10cacb3b7e8ce216",
+    "outputs/smoothie_analysis/common_direction_pilot/gallery_C.npy": "a714c4b94613ddf0605581b79deb3924ae7fedf6c794defbb59b254904ff4884",
+    "outputs/smoothie_analysis/common_direction_pilot/gallery_ends.npy": "d8a6333f94b8335d9112a0d5a2e144698b81ee0049839a2906df84d821e4341d",
+    "outputs/smoothie_analysis/common_direction_pilot/results.json": "7346cbdeb1e546e39d1d18ccded1076dd00465c5e48fcd69599f99ec2f638976",
+    "outputs/smoothie_analysis/common_direction_pilot/per_unit.json": "f98f088461fd1a864f1a0107c1a0e8f4e2075b3d829c3bcec14f862cb1133959",
+    "outputs/smoothie_analysis/formation_ssl_ms_exploratory/evaluation/C_abo.npz": "a583cb70bfa570aefac40eac47858e6f9f3302862f983e51033ea77bb40d775c",
+    "outputs/smoothie_analysis/formation_ssl_ms_exploratory/evaluation/C_retrieval.npz": "8231953c829f0fa21a233a9a1e4b6ee3b8579cb4177fc5838e36039ba18d5c58",
+    "outputs/smoothie_analysis/formation_ssl_ms_exploratory/evaluation/C_video.npy": "c9aaa702b7ce08ad06620926beb333bcba907494fa6c3488a81236e4f42014c5",
+    "outputs/smoothie_analysis/formation_ssl_ms_exploratory/C.pt": "223c6917651bf10114d8bfe5c8daef738f12bf53710053fb872c2320bfcabb3c",
+    "outputs/smoothie_analysis/instance_aware/hmdb51_lock.json": "d2716fd4ec8f05faf958901df50f9dcc34802fd23dbaf9319eecc4627c38faee",
+    "outputs/smoothie_analysis/instance_aware/multiview_lock.json": "4408ed2d7d68f05883ba329c2902a3b5feb4fd4058134f67e1d1fdf38d9cbb32",
+    "outputs/smoothie_analysis/abo2000_multiview_diagnosis/features.npz": "16cdafa8343c9d411e128188e37aff45261ba8b86e8628a2cc7228f55ae27484",
+    "outputs/smoothie_analysis/smooth_representation_v1/main_seed0/dev_readout_lock.json": "87c0e1064786ff5ec373910b320ab17dd9d01511495c1cbe5e505b2b09830439",
+    "outputs/smoothie_train/pair_catalog.json": "2e2a33569d9345578ca59f20202365858e39cb0944f72456786cb2ed79834702"
+  },
+  "abo_eligible_signs": {
+    "rivet|67752|LAMP": [
+      -1,
+      1
+    ],
+    "rivet|18491018X018BTG|PILLOW": [
+      -1,
+      1
+    ],
+    "rivet|AF43632BK|LAMP": [
+      -1
+    ],
+    "stone & beam|LTD26020XS|SOFA": [
+      -1,
+      1
+    ],
+    "stone & beam|18358336-BNI|CHAIR": [
+      1
+    ],
+    "ravenna home|XMB-00035 (D)|CHAIR": [
+      -1,
+      1
+    ],
+    "movian|T38093MM07CVO|CLOTHES_RACK": [
+      -1,
+      1
+    ],
+    "rivet|44631|LIGHT_FIXTURE": [
+      -1,
+      1
+    ],
+    "movian|0000079797|CHAIR": [
+      -1,
+      1
+    ],
+    "rivet|111648|PILLOW": [
+      -1,
+      1
+    ],
+    "stone & beam|6432EC-03|FURNITURE_COVER": [
+      -1,
+      1
+    ],
+    "stone & beam|KF.Y1075-C-1183|CHAIR": [
+      -1,
+      1
+    ],
+    "rivet|A1018-Black-L|CHAIR": [
+      -1,
+      1
+    ],
+    "ravenna home|1186S 276-14|CHAIR": [
+      -1,
+      1
+    ],
+    "amazonbasics|H-1391L-1|CHAIR": [
+      -1,
+      1
+    ],
+    "ravenna home|320-C147-701-2|CHAIR": [
+      -1
+    ],
+    "stone & beam|KA.Y027-B-793-1|CHAIR": [
+      1
+    ],
+    "rivet|K59600LSBELSROUGCHROBRON|SOFA": [
+      -1,
+      1
+    ],
+    "rivet|K59600OCTRIXLINEBRON|CHAIR": [
+      1
+    ],
+    "stone & beam|AS-377-Storm|CHAIR": [
+      -1,
+      1
+    ],
+    "movian|WENECJA 05|TABLE": [
+      -1,
+      1
+    ],
+    "rivet|KF.Y1037-B-639|CHAIR": [
+      -1,
+      1
+    ],
+    "rivet|111040|PILLOW": [
+      -1
+    ],
+    "rivet|KF.Y1067-76cm-C-1285|STOOL_SEATING": [
+      -1,
+      1
+    ],
+    "stone & beam|2676B 2S-Chocolate|SOFA": [
+      -1
+    ],
+    "ravenna home|AMZPL209|TABLE": [
+      -1,
+      1
+    ],
+    "stone & beam|183500024-BND|STOOL_SEATING": [
+      -1,
+      1
+    ],
+    "rivet|2508C 3S w/p-Black|SOFA": [
+      -1,
+      1
+    ],
+    "rivet|D8800NPS|SOFA": [
+      -1,
+      1
+    ],
+    "amazonbasics|1010042-040-A60|HOME": [
+      -1,
+      1
+    ],
+    "rivet|111686|PILLOW": [
+      -1,
+      1
+    ],
+    "movian|0000083621|TABLE": [
+      -1,
+      1
+    ]
+  },
+  "retrieval": "Clean vs existing unilateral light (linear horizontal RGB multiplier 0.45 to 1) on every 224px CORe50 s4/s6 query. Unchanged s2 gallery. Historical tie-aware same-category object-macro mAP, 15 objects.",
+  "recognition": "ABO category prototype top1. Locked four clean query azimuths; rotate all four by one 5-degree slot in each QC-eligible direction, fixed enrollment of 1093 clean reference families, frozen crop. Omit families lacking a common eligible sign. Compute accuracy for each sign separately then average per family, same families/categories clean and stressed. Auxiliary: unilateral lighting at original angles on this same cohort. No condition selection.",
+  "video": "HMDB51 source-disjoint original development partition. Original 8 frames with same unilateral lighting on all eval frames. Compute L2-normalized concatenated temporal half means, only frozen features and cosine 1-nearest reference clip of 2374 clean fit clips. Tie break earliest locked reference. Source/class-block macro top1 on 1196 clips. No fitting readouts. This readout differs from historical logistic. Check reconstructed clean per-frame C cosine >.99995 vs original cache before scoring.",
+  "statistics": "All three primary tasks equally eligible. Clean and stressed absolute metrics, degradation=clean-stressed, retention advantage=drop comparator minus drop Proposed. Seed 0 10000 paired bootstrap replicates, CORe50 objects, ABO families within category, HMDB source within class. Report paired two-sided percentile 95% CIs. Lower one-sided bootstrap bounds at alpha=.05/3 for task selection; fixed galleries.",
+  "decision": "For any primary task to justify investment, both C and matched Control must show a positive clean-stress drop (point), Proposed clean must be noninferior to both by point (margin .005 retrieval, .01 recognition/video), and versus both, simultaneous task-adjusted lower bounds must exceed the respective practical margin on stressed absolute gain and zero on retention advantage. All three primary tasks must have clean and stressed point noninferiority versus both at those margins. No rescue via auxiliary lighting. Otherwise stop, separate wide intervals from excluded practical gain and from perturbation failing to degrade baseline. Development support can only justify external confirmation.",
+  "gpu": "One RTX4090 only to encode missing lit HMDB eval C features, including clean parity, total hard max 900 seconds. CPU applies saved maps and calculates all readouts. No downloads or test access."
+}

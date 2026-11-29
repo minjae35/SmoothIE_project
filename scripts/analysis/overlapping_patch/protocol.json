@@ -1,0 +1,36 @@
+{
+  "name": "overlapping_patch",
+  "locked_before_scores": true,
+  "question": "Does changing DINOv2's non-overlapping stride to an overlapping stride improve viewpoint and temporal smoothness without a new loss?",
+  "prior_check": {
+    "identical_experiment_found": false,
+    "five_shift": "Five translations of the whole 224 frame are encoded at stride 14 and averaged. The patch grid does not overlap.",
+    "five_crop": "Five 224 crops from a 256 canvas are encoded at stride 14 and averaged. Already scored. Reused here as the same crop geometry, not re-tuned.",
+    "patch_origin": "One content-dependent translation still uses stride 14. That comparison already stopped expansion.",
+    "shift_equivariance_papers": "Ding et al. and Rojas-Gomez select one polyphase of a strided embedding. This run keeps every stride-7 patch instead of choosing one phase."
+  },
+  "arms": {
+    "frozen": "Official DINOv2 ViT-B/14 at 224, kernel 14, stride 14, 16x16 patches, official positional interpolation.",
+    "highres": "Same kernel, stride 14, input bicubic 224 to 434 so the grid is 31x31. Positional samples sit on the true patch centers.",
+    "five_crop": "Existing corners-and-center crops, five stride-14 forwards, L2 mean. Offsets (0,0), (32,0), (0,32), (32,32), (16,16).",
+    "overlap": "Same kernel and weights, stride 7 on the unchanged 224 image, 31x31 patches. Positional samples sit on the true patch centers."
+  },
+  "what_is_matched": {
+    "tokens": "highres and overlap both have 961 patch tokens. Frozen has 256. Five-crop has 256 tokens five times.",
+    "pixels": "frozen and overlap see the same 224 crop. highres sees a bicubic upsample, not a new photograph. five-crop sees five windows of a 256 upsample.",
+    "weights": "The 14x14 patch projection is the pretrained DINOv2 projection in every arm. Nothing is trained."
+  },
+  "positional_encoding": "The pretrained table is 37x37, the 518 training grid. Overlap and highres sample it with bicubic grid_sample at the patch-center fraction of the image they actually encode. Frozen keeps the official 224 forward.",
+  "metrics": ["D5", "P95", "fixed-E", "log-speed jerk", "D90", "rank", "variance", "identity", "CORe50 mAP", "Recall@1", "multiview category", "HMDB51"],
+  "primary_downstream": "CORe50 development mAP, object then session",
+  "uncertainty": "paired bootstrap, 10000 draws, seed 0",
+  "success": {
+    "smoothness": "overlap D5 and P95 strictly below frozen and strictly below highres",
+    "trajectory": "overlap fixed-E and jerk strictly below frozen and strictly below highres",
+    "category": "overlap balanced accuracy at least frozen minus 0.01",
+    "retrieval": "overlap mAP at least 0.005 above frozen and above highres, both paired 95 percent CI lower bounds above 0"
+  },
+  "five_crop_role": "Shows whether one overlapping forward beats the existing five-crop average. It is not the token-count control.",
+  "stop_rule": "If success fails, do not add a loss, a stride search, or training. Do not change selection or prior failure calls. ALOI stays sealed.",
+  "if_success": "The simplest next training step is the existing image-augmentation InfoNCE on this stride-7 encoder, with no new smoothness loss."
+}

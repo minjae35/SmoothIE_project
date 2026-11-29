@@ -1,0 +1,2304 @@
+{
+ "locked_before_scores": true,
+ "purpose": "independent generalization of the replicated Temporal Smoothness effect; not for model selection or tuning",
+ "population": {
+  "earlier_count_88_was_an_overcount": true,
+  "reason": "eligible is not 20 in ball, cup, mug, and spoon",
+  "eligible_nonanimal": {
+   "airplane": 20,
+   "ball": 18,
+   "car": 20,
+   "cup": 14,
+   "helicopter": 20,
+   "mug": 17,
+   "spoon": 16,
+   "truck": 20
+  },
+  "opened_per_category": 9,
+  "heldout_counts": {
+   "airplane": 11,
+   "ball": 9,
+   "car": 11,
+   "cup": 5,
+   "helicopter": 11,
+   "mug": 8,
+   "spoon": 7,
+   "truck": 11
+  },
+  "heldout_objects": 73,
+  "animal_png_remainder": 44,
+  "animal_png_remainder_already_in_training": 44,
+  "excluded": "animals, because every local animal video was a training clip, and the 108 opened objects"
+ },
+ "independence": {
+  "not_in_training_clips": true,
+  "not_in_opened_108": true,
+  "not_named_in_prior_toybox_score_files": true,
+  "gallery_excludes_opened_objects": true
+ },
+ "clips": {
+  "axes": [
+   "rxplus",
+   "ryplus"
+  ],
+  "excluded": [
+   "translation",
+   "absent",
+   "present",
+   "hodgepodge"
+  ],
+  "four_bins": "index = floor((k+0.5)/4*n) on the sorted existing frame numbers, k=0..3. This reproduces all 72 opened queries.",
+  "series": "seven ryplus frames starting at (n-7)//2. This reproduces all 72 opened queries."
+ },
+ "split": {
+  "all_heldout_objects_are_queries": true,
+  "no_reference_role": "the unopened remainder was never assigned one; gallery is the query objects only, matching the original query-versus-query retrieval",
+  "gallery": "four rxplus frames of every held-out object in the same category, including the query object",
+  "retrieval_queries": "four ryplus frames",
+  "distance_frames": "the seven-frame ryplus series",
+  "old_108_not_in_gallery": true
+ },
+ "readout": {
+  "image": 336,
+  "resize": "bilinear",
+  "representation": "patch tokens L2, mean, L2 again",
+  "distance": "mean of 1-cosine between successive frames of the seven-frame series",
+  "map": "tie-aware AP of four ryplus queries against the same-category rxplus gallery",
+  "identity": "the same cross-clip mAP, read as whether a far viewpoint of the same object is still retrieved"
+ },
+ "models": {
+  "primary": [
+   "frozen",
+   "control seed 0",
+   "control seed 1",
+   "control seed 2",
+   "smooth seed 0",
+   "smooth seed 1",
+   "smooth seed 2"
+  ],
+  "auxiliary": "nonlocal seed 0 only. Same lambda, L2 gradient median was 1.73 times the adjacent term, lambda was not rescaled, and the pair is the InfoNCE positive. Not a gate.",
+  "aggregation": "within each object, average the three seeds, then average objects"
+ },
+ "success": {
+  "distance_relative_vs_control": 0.05,
+  "distance_ci": "object bootstrap of smooth-control, 10000 draws, seed 0, upper bound < 0",
+  "map_margin_vs_control": 0.005,
+  "map_ci": "same bootstrap, lower bound > 0",
+  "identity_floor_vs_frozen": -0.005,
+  "identity_uses_point_estimate": true,
+  "all_three_required": true,
+  "do_not_change_after_scores": true,
+  "not_for_selection": true
+ },
+ "reports_not_gates": [
+  "distance versus frozen",
+  "map versus frozen",
+  "identity interval",
+  "per-category means"
+ ],
+ "objects": [
+  {
+   "category": "airplane",
+   "id": "15",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_rxplus/airplane_15_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_rxplus/airplane_15_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_rxplus/airplane_15_pivothead_rxplus_0028.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_rxplus/airplane_15_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0017.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0029.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_15_pivothead/airplane_15_pivothead_ryplus/airplane_15_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "12",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_rxplus/airplane_12_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_rxplus/airplane_12_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_rxplus/airplane_12_pivothead_rxplus_0028.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_rxplus/airplane_12_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0018.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0030.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0026.png",
+    "dataset/vehicles/airplane_12_pivothead/airplane_12_pivothead_ryplus/airplane_12_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "03",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_rxplus/airplane_03_pivothead_rxplus_0007.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_rxplus/airplane_03_pivothead_rxplus_0019.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_rxplus/airplane_03_pivothead_rxplus_0031.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_rxplus/airplane_03_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0007.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0019.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0031.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0026.png",
+    "dataset/vehicles/airplane_03_pivothead/airplane_03_pivothead_ryplus/airplane_03_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "18",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_rxplus/airplane_18_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_rxplus/airplane_18_pivothead_rxplus_0018.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_rxplus/airplane_18_pivothead_rxplus_0029.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_rxplus/airplane_18_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0018.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0029.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_18_pivothead/airplane_18_pivothead_ryplus/airplane_18_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "16",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_rxplus/airplane_16_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_rxplus/airplane_16_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_rxplus/airplane_16_pivothead_rxplus_0029.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_rxplus/airplane_16_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0017.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0028.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0019.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_16_pivothead/airplane_16_pivothead_ryplus/airplane_16_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "05",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_rxplus/airplane_05_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_rxplus/airplane_05_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_rxplus/airplane_05_pivothead_rxplus_0027.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_rxplus/airplane_05_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0005.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0015.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0035.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0017.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0018.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0019.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_05_pivothead/airplane_05_pivothead_ryplus/airplane_05_pivothead_ryplus_0023.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 39
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "07",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_rxplus/airplane_07_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_rxplus/airplane_07_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_rxplus/airplane_07_pivothead_rxplus_0029.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_rxplus/airplane_07_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0018.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0029.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_07_pivothead/airplane_07_pivothead_ryplus/airplane_07_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "20",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_rxplus/airplane_20_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_rxplus/airplane_20_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_rxplus/airplane_20_pivothead_rxplus_0028.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_rxplus/airplane_20_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0017.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0029.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_20_pivothead/airplane_20_pivothead_ryplus/airplane_20_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "08",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_rxplus/airplane_08_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_rxplus/airplane_08_pivothead_rxplus_0018.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_rxplus/airplane_08_pivothead_rxplus_0030.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_rxplus/airplane_08_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0007.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0019.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0031.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0026.png",
+    "dataset/vehicles/airplane_08_pivothead/airplane_08_pivothead_ryplus/airplane_08_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "02",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_rxplus/airplane_02_pivothead_rxplus_0007.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_rxplus/airplane_02_pivothead_rxplus_0019.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_rxplus/airplane_02_pivothead_rxplus_0031.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_rxplus/airplane_02_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0018.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0030.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0025.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0026.png",
+    "dataset/vehicles/airplane_02_pivothead/airplane_02_pivothead_ryplus/airplane_02_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 49,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "airplane",
+   "id": "11",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_rxplus/airplane_11_pivothead_rxplus_0006.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_rxplus/airplane_11_pivothead_rxplus_0017.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_rxplus/airplane_11_pivothead_rxplus_0027.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_rxplus/airplane_11_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0006.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0017.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0028.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0019.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0020.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0021.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0022.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0023.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0024.png",
+    "dataset/vehicles/airplane_11_pivothead/airplane_11_pivothead_ryplus/airplane_11_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "ball",
+   "id": "09",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_rxplus/ball_09_pivothead_rxplus_0007.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_rxplus/ball_09_pivothead_rxplus_0020.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_rxplus/ball_09_pivothead_rxplus_0033.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_rxplus/ball_09_pivothead_rxplus_0046.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0006.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0018.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0029.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0020.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0021.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0022.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0023.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0024.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0025.png",
+    "dataset/households/ball_09_pivothead/ball_09_pivothead_ryplus/ball_09_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 52,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "ball",
+   "id": "11",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_rxplus/ball_11_pivothead_rxplus_0007.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_rxplus/ball_11_pivothead_rxplus_0019.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_rxplus/ball_11_pivothead_rxplus_0031.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_rxplus/ball_11_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0006.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0018.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0029.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0020.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0021.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0022.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0023.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0024.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0025.png",
+    "dataset/households/ball_11_pivothead/ball_11_pivothead_ryplus/ball_11_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "ball",
+   "id": "18",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_rxplus/ball_18_pivothead_rxplus_0007.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_rxplus/ball_18_pivothead_rxplus_0019.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_rxplus/ball_18_pivothead_rxplus_0031.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_rxplus/ball_18_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0006.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0018.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0029.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0020.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0021.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0022.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0023.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0024.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0025.png",
+    "dataset/households/ball_18_pivothead/ball_18_pivothead_ryplus/ball_18_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "ball",
+   "id": "20",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_rxplus/ball_20_pivothead_rxplus_0006.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_rxplus/ball_20_pivothead_rxplus_0018.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_rxplus/ball_20_pivothead_rxplus_0029.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_rxplus/ball_20_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0006.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0018.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0029.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0020.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0021.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0022.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0023.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0024.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0025.png",
+    "dataset/households/ball_20_pivothead/ball_20_pivothead_ryplus/ball_20_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "ball",
+   "id": "13",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_rxplus/ball_13_pivothead_rxplus_0006.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_rxplus/ball_13_pivothead_rxplus_0017.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_rxplus/ball_13_pivothead_rxplus_0028.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_rxplus/ball_13_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0006.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0017.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0029.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0020.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0021.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0022.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0023.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0024.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0025.png",
+    "dataset/households/ball_13_pivothead/ball_13_pivothead_ryplus/ball_13_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "ball",
+   "id": "06",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_rxplus/ball_06_pivothead_rxplus_0006.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_rxplus/ball_06_pivothead_rxplus_0017.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_rxplus/ball_06_pivothead_rxplus_0027.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_rxplus/ball_06_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0007.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0019.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0031.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0021.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0022.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0023.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0024.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0025.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0026.png",
+    "dataset/households/ball_06_pivothead/ball_06_pivothead_ryplus/ball_06_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "ball",
+   "id": "08",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_rxplus/ball_08_pivothead_rxplus_0007.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_rxplus/ball_08_pivothead_rxplus_0019.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_rxplus/ball_08_pivothead_rxplus_0031.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_rxplus/ball_08_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0006.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0018.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0030.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0021.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0022.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0023.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0024.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0025.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0026.png",
+    "dataset/households/ball_08_pivothead/ball_08_pivothead_ryplus/ball_08_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 49,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "ball",
+   "id": "03",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_rxplus/ball_03_pivothead_rxplus_0006.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_rxplus/ball_03_pivothead_rxplus_0017.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_rxplus/ball_03_pivothead_rxplus_0028.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_rxplus/ball_03_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0006.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0017.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0029.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0020.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0021.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0022.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0023.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0024.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0025.png",
+    "dataset/households/ball_03_pivothead/ball_03_pivothead_ryplus/ball_03_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "ball",
+   "id": "05",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_rxplus/ball_05_pivothead_rxplus_0006.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_rxplus/ball_05_pivothead_rxplus_0016.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_rxplus/ball_05_pivothead_rxplus_0027.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_rxplus/ball_05_pivothead_rxplus_0037.png"
+   ],
+   "ryplus": [
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0006.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0017.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0027.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0038.png"
+   ],
+   "series": [
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0019.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0020.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0021.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0022.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0023.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0024.png",
+    "dataset/households/ball_05_pivothead/ball_05_pivothead_ryplus/ball_05_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 42,
+    "ryplus": 43
+   }
+  },
+  {
+   "category": "car",
+   "id": "11",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_rxplus/car_11_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_rxplus/car_11_pivothead_rxplus_0016.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_rxplus/car_11_pivothead_rxplus_0026.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_rxplus/car_11_pivothead_rxplus_0036.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0016.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0027.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0037.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0019.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_11_pivothead/car_11_pivothead_ryplus/car_11_pivothead_ryplus_0024.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 41,
+    "ryplus": 42
+   }
+  },
+  {
+   "category": "car",
+   "id": "13",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_rxplus/car_13_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_rxplus/car_13_pivothead_rxplus_0018.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_rxplus/car_13_pivothead_rxplus_0030.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_rxplus/car_13_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0030.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0026.png",
+    "dataset/vehicles/car_13_pivothead/car_13_pivothead_ryplus/car_13_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "car",
+   "id": "18",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_rxplus/car_18_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_rxplus/car_18_pivothead_rxplus_0017.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_rxplus/car_18_pivothead_rxplus_0028.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_rxplus/car_18_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0017.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0028.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0019.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_18_pivothead/car_18_pivothead_ryplus/car_18_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "car",
+   "id": "17",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_rxplus/car_17_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_rxplus/car_17_pivothead_rxplus_0017.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_rxplus/car_17_pivothead_rxplus_0029.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_rxplus/car_17_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0017.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0028.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0019.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_17_pivothead/car_17_pivothead_ryplus/car_17_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "car",
+   "id": "16",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_rxplus/car_16_pivothead_rxplus_0007.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_rxplus/car_16_pivothead_rxplus_0019.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_rxplus/car_16_pivothead_rxplus_0032.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_rxplus/car_16_pivothead_rxplus_0044.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0016.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0027.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0037.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0019.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_16_pivothead/car_16_pivothead_ryplus/car_16_pivothead_ryplus_0024.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 50,
+    "ryplus": 42
+   }
+  },
+  {
+   "category": "car",
+   "id": "01",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_rxplus/car_01_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_rxplus/car_01_pivothead_rxplus_0018.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_rxplus/car_01_pivothead_rxplus_0029.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_rxplus/car_01_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0029.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_01_pivothead/car_01_pivothead_ryplus/car_01_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "car",
+   "id": "02",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_rxplus/car_02_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_rxplus/car_02_pivothead_rxplus_0018.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_rxplus/car_02_pivothead_rxplus_0029.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_rxplus/car_02_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0030.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0026.png",
+    "dataset/vehicles/car_02_pivothead/car_02_pivothead_ryplus/car_02_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "car",
+   "id": "03",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_rxplus/car_03_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_rxplus/car_03_pivothead_rxplus_0017.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_rxplus/car_03_pivothead_rxplus_0029.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_rxplus/car_03_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0029.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_03_pivothead/car_03_pivothead_ryplus/car_03_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "car",
+   "id": "07",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_rxplus/car_07_pivothead_rxplus_0007.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_rxplus/car_07_pivothead_rxplus_0019.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_rxplus/car_07_pivothead_rxplus_0031.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_rxplus/car_07_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0007.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0019.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0031.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0026.png",
+    "dataset/vehicles/car_07_pivothead/car_07_pivothead_ryplus/car_07_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 49,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "car",
+   "id": "05",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_rxplus/car_05_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_rxplus/car_05_pivothead_rxplus_0018.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_rxplus/car_05_pivothead_rxplus_0029.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_rxplus/car_05_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0017.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0029.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0020.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_05_pivothead/car_05_pivothead_ryplus/car_05_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "car",
+   "id": "14",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_rxplus/car_14_pivothead_rxplus_0006.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_rxplus/car_14_pivothead_rxplus_0017.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_rxplus/car_14_pivothead_rxplus_0027.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_rxplus/car_14_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0006.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0018.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0030.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0021.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0022.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0023.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0024.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0025.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0026.png",
+    "dataset/vehicles/car_14_pivothead/car_14_pivothead_ryplus/car_14_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "cup",
+   "id": "06",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_rxplus/cup_06_pivothead_rxplus_0006.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_rxplus/cup_06_pivothead_rxplus_0018.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_rxplus/cup_06_pivothead_rxplus_0030.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_rxplus/cup_06_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0007.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0021.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0034.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0048.png"
+   ],
+   "series": [
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0024.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0025.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0026.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0027.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0028.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0029.png",
+    "dataset/households/cup_06_pivothead/cup_06_pivothead_ryplus/cup_06_pivothead_ryplus_0030.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 54
+   }
+  },
+  {
+   "category": "cup",
+   "id": "10",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_rxplus/cup_10_pivothead_rxplus_0006.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_rxplus/cup_10_pivothead_rxplus_0017.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_rxplus/cup_10_pivothead_rxplus_0028.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_rxplus/cup_10_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0006.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0017.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0027.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0038.png"
+   ],
+   "series": [
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0019.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0020.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0021.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0022.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0023.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0024.png",
+    "dataset/households/cup_10_pivothead/cup_10_pivothead_ryplus/cup_10_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 43
+   }
+  },
+  {
+   "category": "cup",
+   "id": "18",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_rxplus/cup_18_pivothead_rxplus_0006.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_rxplus/cup_18_pivothead_rxplus_0016.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_rxplus/cup_18_pivothead_rxplus_0027.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_rxplus/cup_18_pivothead_rxplus_0037.png"
+   ],
+   "ryplus": [
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0006.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0016.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0027.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0037.png"
+   ],
+   "series": [
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0018.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0019.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0020.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0021.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0022.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0023.png",
+    "dataset/households/cup_18_pivothead/cup_18_pivothead_ryplus/cup_18_pivothead_ryplus_0024.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 42,
+    "ryplus": 42
+   }
+  },
+  {
+   "category": "cup",
+   "id": "09",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_rxplus/cup_09_pivothead_rxplus_0006.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_rxplus/cup_09_pivothead_rxplus_0018.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_rxplus/cup_09_pivothead_rxplus_0029.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_rxplus/cup_09_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0006.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0017.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0029.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0020.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0021.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0022.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0023.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0024.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0025.png",
+    "dataset/households/cup_09_pivothead/cup_09_pivothead_ryplus/cup_09_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "cup",
+   "id": "11",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_rxplus/cup_11_pivothead_rxplus_0006.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_rxplus/cup_11_pivothead_rxplus_0017.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_rxplus/cup_11_pivothead_rxplus_0029.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_rxplus/cup_11_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0006.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0017.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0028.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0019.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0020.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0021.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0022.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0023.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0024.png",
+    "dataset/households/cup_11_pivothead/cup_11_pivothead_ryplus/cup_11_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "09",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_rxplus/helicopter_09_pivothead_rxplus_0007.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_rxplus/helicopter_09_pivothead_rxplus_0019.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_rxplus/helicopter_09_pivothead_rxplus_0031.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_rxplus/helicopter_09_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_09_pivothead/helicopter_09_pivothead_ryplus/helicopter_09_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "20",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_rxplus/helicopter_20_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_rxplus/helicopter_20_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_rxplus/helicopter_20_pivothead_rxplus_0029.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_rxplus/helicopter_20_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_20_pivothead/helicopter_20_pivothead_ryplus/helicopter_20_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "02",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_rxplus/helicopter_02_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_rxplus/helicopter_02_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_rxplus/helicopter_02_pivothead_rxplus_0028.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_rxplus/helicopter_02_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0017.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_02_pivothead/helicopter_02_pivothead_ryplus/helicopter_02_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "03",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_rxplus/helicopter_03_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_rxplus/helicopter_03_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_rxplus/helicopter_03_pivothead_rxplus_0029.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_rxplus/helicopter_03_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_03_pivothead/helicopter_03_pivothead_ryplus/helicopter_03_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "17",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_rxplus/helicopter_17_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_rxplus/helicopter_17_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_rxplus/helicopter_17_pivothead_rxplus_0029.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_rxplus/helicopter_17_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_17_pivothead/helicopter_17_pivothead_ryplus/helicopter_17_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "19",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_rxplus/helicopter_19_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_rxplus/helicopter_19_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_rxplus/helicopter_19_pivothead_rxplus_0028.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_rxplus/helicopter_19_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_19_pivothead/helicopter_19_pivothead_ryplus/helicopter_19_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "10",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_rxplus/helicopter_10_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_rxplus/helicopter_10_pivothead_rxplus_0016.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_rxplus/helicopter_10_pivothead_rxplus_0027.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_rxplus/helicopter_10_pivothead_rxplus_0037.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0017.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0028.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0019.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_10_pivothead/helicopter_10_pivothead_ryplus/helicopter_10_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 42,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "04",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_rxplus/helicopter_04_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_rxplus/helicopter_04_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_rxplus/helicopter_04_pivothead_rxplus_0029.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_rxplus/helicopter_04_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0018.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0030.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0026.png",
+    "dataset/vehicles/helicopter_04_pivothead/helicopter_04_pivothead_ryplus/helicopter_04_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "06",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_rxplus/helicopter_06_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_rxplus/helicopter_06_pivothead_rxplus_0018.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_rxplus/helicopter_06_pivothead_rxplus_0030.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_rxplus/helicopter_06_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0017.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0028.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0019.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_06_pivothead/helicopter_06_pivothead_ryplus/helicopter_06_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "07",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_rxplus/helicopter_07_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_rxplus/helicopter_07_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_rxplus/helicopter_07_pivothead_rxplus_0027.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_rxplus/helicopter_07_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0017.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0028.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0019.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_07_pivothead/helicopter_07_pivothead_ryplus/helicopter_07_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "helicopter",
+   "id": "12",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_rxplus/helicopter_12_pivothead_rxplus_0006.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_rxplus/helicopter_12_pivothead_rxplus_0017.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_rxplus/helicopter_12_pivothead_rxplus_0029.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_rxplus/helicopter_12_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0006.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0017.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0029.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0020.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0021.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0022.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0023.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0024.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0025.png",
+    "dataset/vehicles/helicopter_12_pivothead/helicopter_12_pivothead_ryplus/helicopter_12_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "mug",
+   "id": "14",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_rxplus/mug_14_pivothead_rxplus_0006.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_rxplus/mug_14_pivothead_rxplus_0018.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_rxplus/mug_14_pivothead_rxplus_0030.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_rxplus/mug_14_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0006.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0018.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0030.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0021.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0022.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0023.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0024.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0025.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0026.png",
+    "dataset/households/mug_14_pivothead/mug_14_pivothead_ryplus/mug_14_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "mug",
+   "id": "09",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_rxplus/mug_09_pivothead_rxplus_0006.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_rxplus/mug_09_pivothead_rxplus_0017.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_rxplus/mug_09_pivothead_rxplus_0029.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_rxplus/mug_09_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0006.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0018.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0029.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0020.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0021.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0022.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0023.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0024.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0025.png",
+    "dataset/households/mug_09_pivothead/mug_09_pivothead_ryplus/mug_09_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "mug",
+   "id": "12",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_rxplus/mug_12_pivothead_rxplus_0006.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_rxplus/mug_12_pivothead_rxplus_0018.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_rxplus/mug_12_pivothead_rxplus_0030.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_rxplus/mug_12_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0006.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0016.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0027.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0037.png"
+   ],
+   "series": [
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0018.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0019.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0020.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0021.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0022.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0023.png",
+    "dataset/households/mug_12_pivothead/mug_12_pivothead_ryplus/mug_12_pivothead_ryplus_0024.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 42
+   }
+  },
+  {
+   "category": "mug",
+   "id": "13",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_rxplus/mug_13_pivothead_rxplus_0006.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_rxplus/mug_13_pivothead_rxplus_0017.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_rxplus/mug_13_pivothead_rxplus_0029.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_rxplus/mug_13_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0007.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0019.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0031.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0021.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0022.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0023.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0024.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0025.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0026.png",
+    "dataset/households/mug_13_pivothead/mug_13_pivothead_ryplus/mug_13_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "mug",
+   "id": "02",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_rxplus/mug_02_pivothead_rxplus_0006.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_rxplus/mug_02_pivothead_rxplus_0017.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_rxplus/mug_02_pivothead_rxplus_0029.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_rxplus/mug_02_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0007.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0019.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0031.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0021.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0022.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0023.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0024.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0025.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0026.png",
+    "dataset/households/mug_02_pivothead/mug_02_pivothead_ryplus/mug_02_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 48
+   }
+  },
+  {
+   "category": "mug",
+   "id": "01",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_rxplus/mug_01_pivothead_rxplus_0006.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_rxplus/mug_01_pivothead_rxplus_0017.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_rxplus/mug_01_pivothead_rxplus_0027.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_rxplus/mug_01_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0002.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0005.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0009.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0012.png"
+   ],
+   "series": [
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0004.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0005.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0006.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0007.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0008.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0009.png",
+    "dataset/households/mug_01_pivothead/mug_01_pivothead_ryplus/mug_01_pivothead_ryplus_0010.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 13
+   }
+  },
+  {
+   "category": "mug",
+   "id": "19",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_rxplus/mug_19_pivothead_rxplus_0006.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_rxplus/mug_19_pivothead_rxplus_0017.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_rxplus/mug_19_pivothead_rxplus_0029.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_rxplus/mug_19_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0006.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0017.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0029.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0020.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0021.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0022.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0023.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0024.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0025.png",
+    "dataset/households/mug_19_pivothead/mug_19_pivothead_ryplus/mug_19_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "mug",
+   "id": "06",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_rxplus/mug_06_pivothead_rxplus_0006.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_rxplus/mug_06_pivothead_rxplus_0017.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_rxplus/mug_06_pivothead_rxplus_0029.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_rxplus/mug_06_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0006.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0018.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0030.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0021.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0022.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0023.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0024.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0025.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0026.png",
+    "dataset/households/mug_06_pivothead/mug_06_pivothead_ryplus/mug_06_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "13",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_rxplus/spoon_13_pivothead_rxplus_0007.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_rxplus/spoon_13_pivothead_rxplus_0019.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_rxplus/spoon_13_pivothead_rxplus_0031.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_rxplus/spoon_13_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0018.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0030.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0042.png"
+   ],
+   "series": [
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0025.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0026.png",
+    "dataset/households/spoon_13_pivothead/spoon_13_pivothead_ryplus/spoon_13_pivothead_ryplus_0027.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 47
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "11",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_rxplus/spoon_11_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_rxplus/spoon_11_pivothead_rxplus_0018.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_rxplus/spoon_11_pivothead_rxplus_0030.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_rxplus/spoon_11_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0017.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0029.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0025.png",
+    "dataset/households/spoon_11_pivothead/spoon_11_pivothead_ryplus/spoon_11_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "17",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_rxplus/spoon_17_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_rxplus/spoon_17_pivothead_rxplus_0017.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_rxplus/spoon_17_pivothead_rxplus_0029.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_rxplus/spoon_17_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0017.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0029.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0025.png",
+    "dataset/households/spoon_17_pivothead/spoon_17_pivothead_ryplus/spoon_17_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "07",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_rxplus/spoon_07_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_rxplus/spoon_07_pivothead_rxplus_0017.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_rxplus/spoon_07_pivothead_rxplus_0028.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_rxplus/spoon_07_pivothead_rxplus_0039.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0017.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0029.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0025.png",
+    "dataset/households/spoon_07_pivothead/spoon_07_pivothead_ryplus/spoon_07_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 44,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "15",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_rxplus/spoon_15_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_rxplus/spoon_15_pivothead_rxplus_0018.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_rxplus/spoon_15_pivothead_rxplus_0030.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_rxplus/spoon_15_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0018.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0029.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0025.png",
+    "dataset/households/spoon_15_pivothead/spoon_15_pivothead_ryplus/spoon_15_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "16",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_rxplus/spoon_16_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_rxplus/spoon_16_pivothead_rxplus_0017.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_rxplus/spoon_16_pivothead_rxplus_0029.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_rxplus/spoon_16_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0017.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0028.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0019.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_16_pivothead/spoon_16_pivothead_ryplus/spoon_16_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "spoon",
+   "id": "05",
+   "role": "query",
+   "rxplus": [
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_rxplus/spoon_05_pivothead_rxplus_0006.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_rxplus/spoon_05_pivothead_rxplus_0017.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_rxplus/spoon_05_pivothead_rxplus_0027.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_rxplus/spoon_05_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0006.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0017.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0027.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0038.png"
+   ],
+   "series": [
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0019.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0020.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0021.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0022.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0023.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0024.png",
+    "dataset/households/spoon_05_pivothead/spoon_05_pivothead_ryplus/spoon_05_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 43
+   }
+  },
+  {
+   "category": "truck",
+   "id": "06",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_rxplus/truck_06_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_rxplus/truck_06_pivothead_rxplus_0018.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_rxplus/truck_06_pivothead_rxplus_0030.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_rxplus/truck_06_pivothead_rxplus_0042.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0018.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_06_pivothead/truck_06_pivothead_ryplus/truck_06_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 47,
+    "ryplus": 46
+   }
+  },
+  {
+   "category": "truck",
+   "id": "01",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_rxplus/truck_01_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_rxplus/truck_01_pivothead_rxplus_0018.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_rxplus/truck_01_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_rxplus/truck_01_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0007.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0019.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0031.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0026.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0027.png",
+    "dataset/vehicles/truck_01_pivothead/truck_01_pivothead_ryplus/truck_01_pivothead_ryplus_0028.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 49
+   }
+  },
+  {
+   "category": "truck",
+   "id": "09",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_rxplus/truck_09_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_rxplus/truck_09_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_rxplus/truck_09_pivothead_rxplus_0027.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_rxplus/truck_09_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0027.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0038.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0019.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_09_pivothead/truck_09_pivothead_ryplus/truck_09_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 43
+   }
+  },
+  {
+   "category": "truck",
+   "id": "17",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_rxplus/truck_17_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_rxplus/truck_17_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_rxplus/truck_17_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_rxplus/truck_17_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_17_pivothead/truck_17_pivothead_ryplus/truck_17_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "truck",
+   "id": "04",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_rxplus/truck_04_pivothead_rxplus_0007.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_rxplus/truck_04_pivothead_rxplus_0019.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_rxplus/truck_04_pivothead_rxplus_0031.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_rxplus/truck_04_pivothead_rxplus_0043.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0007.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0019.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0031.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0026.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0027.png",
+    "dataset/vehicles/truck_04_pivothead/truck_04_pivothead_ryplus/truck_04_pivothead_ryplus_0028.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 48,
+    "ryplus": 49
+   }
+  },
+  {
+   "category": "truck",
+   "id": "16",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_rxplus/truck_16_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_rxplus/truck_16_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_rxplus/truck_16_pivothead_rxplus_0027.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_rxplus/truck_16_pivothead_rxplus_0038.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0007.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0019.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0031.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0043.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0026.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0027.png",
+    "dataset/vehicles/truck_16_pivothead/truck_16_pivothead_ryplus/truck_16_pivothead_ryplus_0028.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 43,
+    "ryplus": 49
+   }
+  },
+  {
+   "category": "truck",
+   "id": "12",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_rxplus/truck_12_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_rxplus/truck_12_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_rxplus/truck_12_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_rxplus/truck_12_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_12_pivothead/truck_12_pivothead_ryplus/truck_12_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "truck",
+   "id": "19",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_rxplus/truck_19_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_rxplus/truck_19_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_rxplus/truck_19_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_rxplus/truck_19_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0028.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0039.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0019.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_19_pivothead/truck_19_pivothead_ryplus/truck_19_pivothead_ryplus_0025.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 44
+   }
+  },
+  {
+   "category": "truck",
+   "id": "08",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_rxplus/truck_08_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_rxplus/truck_08_pivothead_rxplus_0018.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_rxplus/truck_08_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_rxplus/truck_08_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_08_pivothead/truck_08_pivothead_ryplus/truck_08_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "truck",
+   "id": "10",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_rxplus/truck_10_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_rxplus/truck_10_pivothead_rxplus_0017.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_rxplus/truck_10_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_rxplus/truck_10_pivothead_rxplus_0040.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0017.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0040.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_10_pivothead/truck_10_pivothead_ryplus/truck_10_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 45,
+    "ryplus": 45
+   }
+  },
+  {
+   "category": "truck",
+   "id": "13",
+   "role": "query",
+   "rxplus": [
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_rxplus/truck_13_pivothead_rxplus_0006.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_rxplus/truck_13_pivothead_rxplus_0018.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_rxplus/truck_13_pivothead_rxplus_0029.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_rxplus/truck_13_pivothead_rxplus_0041.png"
+   ],
+   "ryplus": [
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0006.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0018.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0029.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0041.png"
+   ],
+   "series": [
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0020.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0021.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0022.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0023.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0024.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0025.png",
+    "dataset/vehicles/truck_13_pivothead/truck_13_pivothead_ryplus/truck_13_pivothead_ryplus_0026.png"
+   ],
+   "clip_lengths": {
+    "rxplus": 46,
+    "ryplus": 46
+   }
+  }
+ ],
+ "capacity": {
+  "full_zip_bytes": 7645335415,
+  "partial_range_works": true,
+  "selected_files": 1093,
+  "selected_compressed_bytes": 53603572,
+  "selected_raw_bytes": 53592946,
+  "merged_spans": 731,
+  "span_upper_bound_bytes": 61287717,
+  "probe_status": 206,
+  "probe_bytes": 1048576,
+  "probe_seconds": 0.6212312569841743,
+  "shm_note": "images go to /dev/shm, not a second full archive"
+ }
+}

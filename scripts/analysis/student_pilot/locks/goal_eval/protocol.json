@@ -1,0 +1,44 @@
+{
+ "locked_before_scores": true,
+ "record": "separate additional development evaluation",
+ "does_not_revise": [
+  "the area-pilot operational skip because monitor relative error was not below 1",
+  "the fixed-input joint failure",
+  "the area-pilot protocol"
+ ],
+ "checkpoint": "crop epoch 1, step 198, only",
+ "reselection": false,
+ "training_minutes": 0,
+ "first_stage": [
+  "ABO validation D5",
+  "CORe50 development mAP"
+ ],
+ "continuation": "category and viewpoint only when both D5 and mAP conditions pass",
+ "thresholds": {
+  "d5": "point reduction versus Frozen at least 5 percent and group-level CI upper of student-frozen < 0",
+  "map": "point gain versus Frozen at least 0.005 and object-level CI lower > 0",
+  "category": "stratified object CI lower of student-frozen >= -0.01",
+  "viewpoint": "family CI upper of student-frozen <= 0.5 degrees",
+  "collapse": "D90 ratio in [0.90, 1.10], rank and variance at least 0.90 of Frozen"
+ },
+ "collapse_role": "reported from the ABO features already extracted; it does not add a continuation rule",
+ "reuse": [
+  "published Frozen aggregates",
+  "published 5-shift aggregates",
+  "fixed-input student report",
+  "Frozen feature caches"
+ ],
+ "preprocessing": "unchanged 224 CLS path, official or fixed crop, query and gallery composition",
+ "excluded": [
+  "ALOI",
+  "Toybox 73",
+  "official test",
+  "DAVIS",
+  "336 patch pooling",
+  "another crop",
+  "another learning rate",
+  "another loss",
+  "another architecture"
+ ],
+ "scope": "one already selected checkpoint; a miss is not evidence that distillation or SmoothIE is impossible"
+}

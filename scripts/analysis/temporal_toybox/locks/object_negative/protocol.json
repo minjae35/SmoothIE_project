@@ -1,0 +1,38 @@
+{
+  "locked_before_probe": true,
+  "not_a_new_loss_search": true,
+  "heldout_73_unused": true,
+  "overlap": {
+    "object_aware": "Identity hinge on ABO spins and same-category distractors. It changed the positive and failed the joint gates. It did not keep the Toybox frame positive and replace only the negative key.",
+    "factorization": "Split identity and viewpoint subspaces. Removing identity lowered retrieval. Not a negative-key change inside InfoNCE.",
+    "prototype_readouts": "Category prototypes were evaluation readouts, not a training negative.",
+    "gradient_conflict": "No prior decomposition replaced only InfoNCE negatives with object representatives."
+  },
+  "method": {
+    "positive": "The existing frame-level positive term, (p-1) on z_t · z_{t+4}, with p from the existing frame softmax. Unchanged.",
+    "negative_old": "Off-diagonal softmax weights of z_t · z_{t+4} across objects.",
+    "negative_new": "Same count of negatives and the same temperature. The positive logit stays z_t · z_{t+4}. The negative key is the renormed sum of that object's z_t and z_{t+4}. Weights are the softmax of this hybrid logit, and only off-diagonal terms are differentiated.",
+    "frames": "t and t+4 only. t+1 is not added to the representative, so the adjacent frame is not a new observation in the negative.",
+    "compute": "One forward, identical images. The representative is a sum of two vectors that were already encoded."
+  },
+  "papers": {
+    "shortcut": "Robinson et al. show contrastive learning can keep an easy feature and suppress others. That motivates separating object identity from a single frame, but their implicit feature modification is not this change.",
+    "ipcl": "Instance-prototype contrastive learning attracts each view to its instance prototype. This probe does not add that attraction. If the new negative itself aligns the two frames, the result is treated as that family and is not trained."
+  },
+  "probe": {
+    "batches": 32,
+    "source": "group_order draws after the 4000 training steps, skipping any exact repeated batch",
+    "states": ["frozen_init", "control"],
+    "gate_state": "frozen_init",
+    "metrics": ["adjacent", "far", "discrimination"],
+    "discrimination": "The existing frame margin, not a margin that uses the new prototype."
+  },
+  "pilot_gate": {
+    "less_adjacent_damage": "Paired new-minus-old unit-descent effect on adjacent distance has upper confidence bound < 0, and the mean reduction is at least 20 percent of the old effect.",
+    "margin_remains": "New unit-descent effect on discrimination has lower confidence bound > 0, and new-minus-old has lower confidence bound > -0.02.",
+    "not_invariance": "If the new negative's unit-descent effect on far cosine has lower confidence bound > 0, it is aligning the two frames and there is no pilot.",
+    "direction_changed": "If the median cosine between the two negative gradients exceeds 0.98, there is no pilot.",
+    "one_scale_if_needed": "A pilot may rescale the new negative once so its median gradient norm matches the old negative. No further weight, prototype count, or architecture search.",
+    "no_pilot_otherwise": true
+  }
+}

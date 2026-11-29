@@ -1,0 +1,30 @@
+{
+  "name": "ycb_bop_confirm",
+  "locked_before_model_scores": true,
+  "dataset": "YCB-Video BOP'19 test subset: 12 scenes, 75 images each, test_targets_bop19.json",
+  "eligibility": {
+    "exclude_symmetric_obj_ids": [1, 13, 14, 16, 18, 19, 20, 21],
+    "reason": "BOP marks these ids as symmetric, so a pose does not identify one surface point.",
+    "visibility": "visib_fract at least 0.5 in both frames",
+    "angle": "angle between object-to-camera centers, normalize(-R.T @ t), bin [2, 10) degrees",
+    "crop": "1.25 times the visible-mask box, gray 127 pad, 336 square, same affine on depth and intrinsics",
+    "correspondence": "NAVI filters: depth agreement within 1 percent, round trip at most 1.5 px, 14 px interior, one point per 14 px patch on both ends, both directions at least 32",
+    "sampling": "within each object, candidate pairs ordered by SHA256(scene/im_a|scene/im_b); keep the first 16 that pass",
+    "object_pass": "at least 8 eligible pairs",
+    "dataset_pass": "at least 8 asymmetric objects pass. YCB has 13 asymmetric objects, so the NAVI count of 20 cannot be required."
+  },
+  "models_if_eligible": ["frozen", "control_50", "global_50", "local_50", "mef_published"],
+  "seeds": [0, 1, 2],
+  "readout": "336 input, 24x24 bilinear align_corners=False, unit patch features, PCK at 14 px, aligned squared L2",
+  "unit": "object id, unweighted. Three-seed mean of Local, Control, and Global. MEF and Frozen are single checkpoints.",
+  "uncertainty": "paired percentile bootstrap, 10000 draws, seed 0, object units",
+  "primary": "same-surface aligned squared distance, lower is better",
+  "success": {
+    "distance_versus_control_and_global": "local below both, both paired 95 percent CI lower bounds of control-minus-local and global-minus-local above 0, and the smaller of the two point estimates at least 0.01",
+    "seeds": "each of the three seeds has local below control and below global",
+    "pck": "local above control and global, both CI lower bounds above 0, and the smaller point estimate at least 0.005",
+    "not_global_contraction": "the drop in same-surface distance exceeds the drop in distance between different accepted surface points, against both control and global, with the paired CI of that difference above 0",
+    "not_only_mef": "local same-surface distance below MEF, CI lower bound of MEF-minus-local above 0, and the point estimate at least 0.01"
+  },
+  "stop_rule": "If eligibility fails, or any success check fails, stop. Do not train, retune, or open another dataset. ALOI stays sealed. Prior failure calls stay."
+}

@@ -1,0 +1,24 @@
+{
+  "parent": {
+    "Control.pt": "8a65d4d026bfa2abfa7c24215b6edd4982710fbdfa07a44718725ef939a3fdac",
+    "protocol.json": "4124bd351b62c7ed6b29bbcbba4d58fe8888fce5a2153b780508a9ea1f50cd9c",
+    "results.json": "74afbca933bc9d60ba2a0248532fa717c163bb91ca8af8332496bc6561c1b8df",
+    "per_unit.json": "40380932ff9ed9abfe72225715dbfdde9587688f7734425a8825b1d4562c043d",
+    "schedule.npy": "215739eea1c1da389ee150b66a396bb44af1905073a0185c229d40fa4de3443b",
+    "catalog.npy": "2c3ac7ed368529713dcec6ad64a1849b57bc8da9d651a1663661c969698c6215",
+    "exposure.json": "3e5a2a3dad2773e0a32b0a0fe6615781346af321cf8f316cafd7df1f89138cca",
+    "Control_history.json": "e407bb7f84752f97cf6aec886ee7e6ae1ee5837fc77a1e132f1c9d9e17150296"
+  },
+  "arms": [
+    "Midpoint",
+    "NoRotation",
+    "NoIdentity"
+  ],
+  "seed": 0,
+  "steps": 1000,
+  "budget_gpu_seconds": 360,
+  "blend": "Unit frozen CLS @ stored orthogonal Q and unit Control final code, equal weights then unit concat. No readout fit for alignment. Fixed original Control decoder for intervention diagnostic.",
+  "fit": "Only the named loss is removed, same initialization, self reconstruction, saved pairs, optimizer and final checkpoint.",
+  "evaluation": "Reuse parent development eligibility, score APIs, paired bootstrap draws, noninferiority and practical margins; both Frozen and full Control comparators. Midpoint is the primary intervention for joint utility; ablations are conditional effects full Control minus each deletion; no winner selection. Any ablation gates are descriptive.",
+  "sessions": "CORe50 gallery s2; s4/s6 separately, equal session weights per object."
+}

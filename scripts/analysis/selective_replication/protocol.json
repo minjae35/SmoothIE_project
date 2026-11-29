@@ -1,0 +1,40 @@
+{
+  "recorded": 1795818253.7903378,
+  "arms": [
+    "control",
+    "local",
+    "global"
+  ],
+  "replicate_seeds": [
+    1,
+    2
+  ],
+  "original_provenance_verified": true,
+  "training": "Use the verified seed0 trainer with seed-dependent initialization, negative draws and pre-existing schedules. Same initial state and first 32 production-batch hashes within seed. Fixed seed0 coefficients; no recalibration.",
+  "local": 0.3004481194440601,
+  "global_coefficient": 0.6180405783413331,
+  "hashes": {
+    "scripts/analysis/local/selective_replication/train.py": "53dab38922322e3e3aca79440b8bae4c535bdf2f92feb222c3a6fd96b395a100",
+    "scripts/analysis/local/selective_replication/surface.py": "56d50ada1c585e8167db87fb1e50d1e2cb8ef85acba45eb7e116c444888d8b8a",
+    "scripts/analysis/local/selective_replication/score.py": "14f03d18a292ef40595d8b159acabf263628500da24ff459c7756491984b5012",
+    "scripts/analysis/local/selective_replication/run.sh": "1447c548ad48c71cea97a33adf18a4aa7dde4015c1960f8a71b6cbecb3639577",
+    "scripts/analysis/local/navi_external_seed0/evaluate.py": "f1c02c49fe51fc5f9b001e8d9e432f032805ff5d36c7b0928bff1ea1be430433",
+    "scripts/analysis/local/navi_external_seed0/compare.py": "567146b78a779a31c3b32153563a1728b59a8e72c8108352a40cca412d4c00de",
+    "scripts/analysis/local/core50_patch_retrieval/matcher.py": "89cd479ca2cb861b1e5cf380a036dfa6ffe1ba666e5a2667a8b8968332fb9551",
+    "scripts/analysis/local/core50_patch_retrieval/evaluate.py": "4fe4d7faf5da0c5ac752f60a9aa00b43ce0a27fd56d1d9ede8f4950e39662e94",
+    "scripts/analysis/local/selective_seed0/dev_eval.py": "1989f2837daf1eef89c7ee6df79b66ea24df2b8850a0fc09ab1402a20dc3762e",
+    "scripts/analysis/local/selective_seed0/train.py": "32242a3f0760d6e748e4a030c061eed9d8fd7eba066ce404d6e808c6dde6451d",
+    "scripts/analysis/local/selective_seed0/surface.py": "25ad67e80d290dc0aaefe87d6d5bdb0c21b3b4abc9162295d157698f81e3e7e7",
+    "outputs/smoothie_analysis/selective_seed0/dev_lock.json": "5a55c9f94f461da23dbc75b50afe0bd85d06c1fa5e400515fc613cc757d7fda2",
+    "outputs/smoothie_analysis/selective_seed0/calibration.json": "b6f0ccbcdf7458bba92b95d22e9e44c46bef8f8e0460a8780228eae2b73a44a4",
+    "outputs/smoothie_analysis/navi_external_seed0/protocol.json": "ee4ff5127384441ef9390bae820146bf324bcaafe935e44faef52acd50a4d7ee",
+    "outputs/smoothie_analysis/core50_patch_retrieval/protocol.json": "c7656e6ea922070970b67891e9daacf894b9d3f5dbf73b87bba39dde075df6ea",
+    "manifests/object_crop/train_schedule_seed0.npy": "13fd33e3e22e17bc65314d2caa51a34c386f4f23c55fa2f749189846f75553cd",
+    "manifests/object_crop/train_schedule_seed1.npy": "5afe76da2da29b439bfc7fc4187d5dc168aa66c0f5983783b6942645bf997f70",
+    "manifests/object_crop/train_schedule_seed2.npy": "b97103e60e13ce86d6c2a6227548dbfdc849c63f7339b77536049956fbd3ddc6"
+  },
+  "evaluation": "Reuse seed0 Frozen scores once. Identical fixed NAVI 31-object, 470-pair both directions; ABO category and viewpoint, CORe50 mean pooling and symmetric Chamfer. Preserve tie, query/gallery, crop, precision and aggregation rules.",
+  "contrasts": "For each seed Local minus both trained controls and descriptive Frozen. For each arm absolute mean and sample SD across the three seed-wide scores. Show the new seeds separately from the observed seed0. Paired inference resamples objects, not individual patches, queries or seeds. Average seed deltas within object before pooling all three; intervals conditional on these three fits. ABO category equal weights per category and bootstrap families within categories; ABO viewpoint family bootstrap. CORe50 bootstrap paired 15 objects. NAVI 31 objects, 29 capture-cluster sensitivity, fixed 10000 replicates and six-test Holm paired sign-flip rule per seed and separately on average object effects. Descriptive secondary endpoints. No retrospective gate changes.",
+  "aloi": "sealed",
+  "seed0_gate": "5/6 unchanged"
+}

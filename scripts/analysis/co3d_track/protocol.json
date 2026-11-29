@@ -1,0 +1,529 @@
+{
+ "exposure": "internal_holdout of the earlier CO3D LoRA pilot. Not a sealed final test. Selective weights were not trained on these sequences.",
+ "holdout_sequences": 20,
+ "holdout_with_depth": 13,
+ "empty_depth": [],
+ "rejected_by_visibility": [
+  "bowl",
+  "cake",
+  "mouse",
+  "plant",
+  "toytruck"
+ ],
+ "included": [
+  "bench",
+  "broccoli",
+  "donut",
+  "hydrant",
+  "orange",
+  "suitcase",
+  "toaster",
+  "vase"
+ ],
+ "chain": "earliest start on a stride of 20; four steps; each step is the first later frame whose camera angle is in [8, 14] degrees",
+ "point_rule": "foreground and valid depth, stride about 2000, relative depth error under 0.05 on every target, foreground at the landing pixel, then the first 64 in raster order",
+ "minimum_sequences": 8,
+ "matcher": "nearest patch by cosine over all target patches. No depth, mask, camera, or ground-truth coordinate is an input.",
+ "long_term": "query feature is bilinear at the first-frame point and is reused at every later frame",
+ "continuous": "after the first prediction, the query feature is the feature of the predicted patch",
+ "primary": "sequence-paired bootstrap of seed-averaged final-frame median error. 0.5 local must beat 0.5 control on both modes, CI entirely positive for control-minus-local.",
+ "stop": "if the primary fails, do not retune the angle, the depth tolerance, the point cap, or the sequence list, and do not train",
+ "sequences": [
+  {
+   "category": "bench",
+   "sequence_name": "415_57112_110099",
+   "indexes": [
+    80,
+    85,
+    90,
+    96,
+    100
+   ],
+   "frames": [
+    {
+     "frame_number": 81,
+     "image": "bench/415_57112_110099/images/frame000081.jpg",
+     "size": [
+      712,
+      1266
+     ]
+    },
+    {
+     "frame_number": 86,
+     "image": "bench/415_57112_110099/images/frame000086.jpg",
+     "size": [
+      712,
+      1266
+     ]
+    },
+    {
+     "frame_number": 91,
+     "image": "bench/415_57112_110099/images/frame000091.jpg",
+     "size": [
+      712,
+      1266
+     ]
+    },
+    {
+     "frame_number": 97,
+     "image": "bench/415_57112_110099/images/frame000097.jpg",
+     "size": [
+      712,
+      1266
+     ]
+    },
+    {
+     "frame_number": 101,
+     "image": "bench/415_57112_110099/images/frame000101.jpg",
+     "size": [
+      712,
+      1266
+     ]
+    }
+   ],
+   "verified_before_cap": 33,
+   "n_points": 33,
+   "step_relative_median_all": [
+    0.05470849604508721,
+    0.0630881860794437,
+    0.08933122168040243,
+    0.11322385504589816
+   ],
+   "span_deg": 35.55295626538155
+  },
+  {
+   "category": "broccoli",
+   "sequence_name": "412_56288_108844",
+   "indexes": [
+    80,
+    84,
+    90,
+    96,
+    101
+   ],
+   "frames": [
+    {
+     "frame_number": 81,
+     "image": "broccoli/412_56288_108844/images/frame000081.jpg",
+     "size": [
+      699,
+      1243
+     ]
+    },
+    {
+     "frame_number": 85,
+     "image": "broccoli/412_56288_108844/images/frame000085.jpg",
+     "size": [
+      699,
+      1243
+     ]
+    },
+    {
+     "frame_number": 91,
+     "image": "broccoli/412_56288_108844/images/frame000091.jpg",
+     "size": [
+      699,
+      1243
+     ]
+    },
+    {
+     "frame_number": 97,
+     "image": "broccoli/412_56288_108844/images/frame000097.jpg",
+     "size": [
+      699,
+      1243
+     ]
+    },
+    {
+     "frame_number": 102,
+     "image": "broccoli/412_56288_108844/images/frame000102.jpg",
+     "size": [
+      699,
+      1243
+     ]
+    }
+   ],
+   "verified_before_cap": 86,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.02270277904119098,
+    0.03805387345345473,
+    0.032868578729830074,
+    0.02684294500150664
+   ],
+   "span_deg": 35.93326133219451
+  },
+  {
+   "category": "donut",
+   "sequence_name": "391_47032_93657",
+   "indexes": [
+    40,
+    42,
+    44,
+    46,
+    49
+   ],
+   "frames": [
+    {
+     "frame_number": 41,
+     "image": "donut/391_47032_93657/images/frame000041.jpg",
+     "size": [
+      1789,
+      1006
+     ]
+    },
+    {
+     "frame_number": 43,
+     "image": "donut/391_47032_93657/images/frame000043.jpg",
+     "size": [
+      1789,
+      1006
+     ]
+    },
+    {
+     "frame_number": 45,
+     "image": "donut/391_47032_93657/images/frame000045.jpg",
+     "size": [
+      1789,
+      1006
+     ]
+    },
+    {
+     "frame_number": 47,
+     "image": "donut/391_47032_93657/images/frame000047.jpg",
+     "size": [
+      1789,
+      1006
+     ]
+    },
+    {
+     "frame_number": 50,
+     "image": "donut/391_47032_93657/images/frame000050.jpg",
+     "size": [
+      1789,
+      1006
+     ]
+    }
+   ],
+   "verified_before_cap": 102,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.17574122240433554,
+    0.1604285370554365,
+    0.19174148534028052,
+    0.03685225972577858
+   ],
+   "span_deg": 35.062489506615876
+  },
+  {
+   "category": "hydrant",
+   "sequence_name": "167_18184_34441",
+   "indexes": [
+    0,
+    13,
+    20,
+    25,
+    31
+   ],
+   "frames": [
+    {
+     "frame_number": 1,
+     "image": "hydrant/167_18184_34441/images/frame000001.jpg",
+     "size": [
+      1251,
+      703
+     ]
+    },
+    {
+     "frame_number": 14,
+     "image": "hydrant/167_18184_34441/images/frame000014.jpg",
+     "size": [
+      1251,
+      703
+     ]
+    },
+    {
+     "frame_number": 21,
+     "image": "hydrant/167_18184_34441/images/frame000021.jpg",
+     "size": [
+      1251,
+      703
+     ]
+    },
+    {
+     "frame_number": 26,
+     "image": "hydrant/167_18184_34441/images/frame000026.jpg",
+     "size": [
+      1251,
+      703
+     ]
+    },
+    {
+     "frame_number": 32,
+     "image": "hydrant/167_18184_34441/images/frame000032.jpg",
+     "size": [
+      1251,
+      703
+     ]
+    }
+   ],
+   "verified_before_cap": 107,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.02375211294716543,
+    0.027269914126398336,
+    0.05975553877035689,
+    0.0469426401467151
+   ],
+   "span_deg": 34.96510088734878
+  },
+  {
+   "category": "orange",
+   "sequence_name": "374_42196_84367",
+   "indexes": [
+    0,
+    18,
+    25,
+    31,
+    34
+   ],
+   "frames": [
+    {
+     "frame_number": 1,
+     "image": "orange/374_42196_84367/images/frame000001.jpg",
+     "size": [
+      1287,
+      962
+     ]
+    },
+    {
+     "frame_number": 19,
+     "image": "orange/374_42196_84367/images/frame000019.jpg",
+     "size": [
+      1287,
+      962
+     ]
+    },
+    {
+     "frame_number": 26,
+     "image": "orange/374_42196_84367/images/frame000026.jpg",
+     "size": [
+      1287,
+      962
+     ]
+    },
+    {
+     "frame_number": 32,
+     "image": "orange/374_42196_84367/images/frame000032.jpg",
+     "size": [
+      1287,
+      962
+     ]
+    },
+    {
+     "frame_number": 35,
+     "image": "orange/374_42196_84367/images/frame000035.jpg",
+     "size": [
+      1287,
+      962
+     ]
+    }
+   ],
+   "verified_before_cap": 92,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.014730302757004748,
+    0.08086921625816818,
+    0.07524072593682113,
+    0.13969035507769484
+   ],
+   "span_deg": 32.47558449022944
+  },
+  {
+   "category": "suitcase",
+   "sequence_name": "50_2928_8645",
+   "indexes": [
+    0,
+    21,
+    35,
+    50,
+    61
+   ],
+   "frames": [
+    {
+     "frame_number": 1,
+     "image": "suitcase/50_2928_8645/images/frame000001.jpg",
+     "size": [
+      1908,
+      1072
+     ]
+    },
+    {
+     "frame_number": 22,
+     "image": "suitcase/50_2928_8645/images/frame000022.jpg",
+     "size": [
+      1908,
+      1072
+     ]
+    },
+    {
+     "frame_number": 36,
+     "image": "suitcase/50_2928_8645/images/frame000036.jpg",
+     "size": [
+      1908,
+      1072
+     ]
+    },
+    {
+     "frame_number": 51,
+     "image": "suitcase/50_2928_8645/images/frame000051.jpg",
+     "size": [
+      1908,
+      1072
+     ]
+    },
+    {
+     "frame_number": 62,
+     "image": "suitcase/50_2928_8645/images/frame000062.jpg",
+     "size": [
+      1908,
+      1072
+     ]
+    }
+   ],
+   "verified_before_cap": 66,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.09866425452749102,
+    0.16342710908975946,
+    0.08363166561135903,
+    0.24639325499870468
+   ],
+   "span_deg": 31.983657064381738
+  },
+  {
+   "category": "toaster",
+   "sequence_name": "416_57389_110765",
+   "indexes": [
+    0,
+    21,
+    27,
+    31,
+    35
+   ],
+   "frames": [
+    {
+     "frame_number": 1,
+     "image": "toaster/416_57389_110765/images/frame000001.jpg",
+     "size": [
+      1267,
+      712
+     ]
+    },
+    {
+     "frame_number": 22,
+     "image": "toaster/416_57389_110765/images/frame000022.jpg",
+     "size": [
+      1267,
+      712
+     ]
+    },
+    {
+     "frame_number": 28,
+     "image": "toaster/416_57389_110765/images/frame000028.jpg",
+     "size": [
+      1267,
+      712
+     ]
+    },
+    {
+     "frame_number": 32,
+     "image": "toaster/416_57389_110765/images/frame000032.jpg",
+     "size": [
+      1267,
+      712
+     ]
+    },
+    {
+     "frame_number": 36,
+     "image": "toaster/416_57389_110765/images/frame000036.jpg",
+     "size": [
+      1267,
+      712
+     ]
+    }
+   ],
+   "verified_before_cap": 111,
+   "n_points": 64,
+   "step_relative_median_all": [
+    0.044563118853180865,
+    0.05748253077773838,
+    0.08995336360753849,
+    0.09424254648624736
+   ],
+   "span_deg": 35.78286136573407
+  },
+  {
+   "category": "vase",
+   "sequence_name": "374_41862_83720",
+   "indexes": [
+    0,
+    6,
+    19,
+    26,
+    34
+   ],
+   "frames": [
+    {
+     "frame_number": 1,
+     "image": "vase/374_41862_83720/images/frame000001.jpg",
+     "size": [
+      633,
+      347
+     ]
+    },
+    {
+     "frame_number": 7,
+     "image": "vase/374_41862_83720/images/frame000007.jpg",
+     "size": [
+      633,
+      347
+     ]
+    },
+    {
+     "frame_number": 20,
+     "image": "vase/374_41862_83720/images/frame000020.jpg",
+     "size": [
+      633,
+      347
+     ]
+    },
+    {
+     "frame_number": 27,
+     "image": "vase/374_41862_83720/images/frame000027.jpg",
+     "size": [
+      633,
+      347
+     ]
+    },
+    {
+     "frame_number": 35,
+     "image": "vase/374_41862_83720/images/frame000035.jpg",
+     "size": [
+      633,
+      347
+     ]
+    }
+   ],
+   "verified_before_cap": 46,
+   "n_points": 46,
+   "step_relative_median_all": [
+    0.06863965510640632,
+    0.02015409799331611,
+    0.011842276589608932,
+    0.02035318341519624
+   ],
+   "span_deg": 26.905815033698808
+  }
+ ]
+}

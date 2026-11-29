@@ -1,0 +1,63 @@
+{
+  "name": "ucf_curriculum",
+  "locked_before_model_scores": true,
+  "purpose": "Test whether the existing temporal L2 is more useful at the start of natural-video SimCLR than in a later window.",
+  "not_formation_ssl": {
+    "formation": "Random ResNet-18 contrastive learning on ImageNet stills plus ABO spin windows. Arms C, M, and S differ by a geometric risk on five-frame windows, applied as a gradient rule for the whole run.",
+    "this_experiment": "UCF101 official split-1 training videos only. The base loss is SimCLR. The existing adjacent squared L2 is added for exactly 10000 updates, either first or in the middle. The comparison is the time at which that same term is applied.",
+    "same_experiment": false
+  },
+  "data": {
+    "videos": "UCF101",
+    "train": "official RecognitionTask split 1 trainlist01",
+    "test": "official split 1 testlist01, used only after training",
+    "labels": "class indices are read only by the linear probe",
+    "source_unit": "class plus group id in the filename",
+    "leakage_rule": "stop if any source group is in both train and test"
+  },
+  "model": "randomly initialized ResNet-18, 512-d pooled representation, SimCLR projector 512-2048-128",
+  "objective": {
+    "base": "NT-Xent on two augmented views of the anchor frame, temperature 0.5",
+    "smoothness": "mean squared L2 of L2-normalized 512-d features of the anchor and the next frame, the existing temporal L2",
+    "coefficient": 1.0,
+    "coefficient_search": false,
+    "why_not_the_toybox_lambda": "0.505 was gradient-matched on DINOv2. Recomputing it here would be a new search."
+  },
+  "arms": {
+    "control": "coefficient 0 for all 30000 updates",
+    "early": "coefficient 1 for updates 1 through 10000, then 0",
+    "late": "coefficient 1 for updates 10001 through 20000, then 0"
+  },
+  "shared": {
+    "initialization_seed": 0,
+    "data_order_seed": 0,
+    "batch_size": 128,
+    "updates": 30000,
+    "optimizer": "SGD momentum 0.9, weight decay 1e-6, linear warmup for 1000 updates to lr 0.15, then cosine to 0",
+    "augmentation": "SimCLR crop scale 0.08-1, flip, color jitter, grayscale, Gaussian blur. The next frame reuses the anchor's first-view parameters.",
+    "images": "one deterministic adjacent pair per training video, repeated in the shared order"
+  },
+  "scene_cuts": {
+    "rule": "a pair is excluded from the L2 when the mean absolute grayscale difference of the two stored frames exceeds 0.20",
+    "minimum_pass_rate": 0.5,
+    "if_below": "do not start the 30000-update run"
+  },
+  "timing": "measure 20 updates before the full run and record the implied wall-clock budget",
+  "evaluation": {
+    "probe": "frozen 8-frame mean representation, linear classifier trained on the split-1 train videos, scored on split-1 test videos",
+    "probe_fit": "SGD 20 epochs, lr 0.1, momentum 0.9, batch 256, seed 0",
+    "smoothness": "mean adjacent squared L2 on test videos, pairs that fail the same 0.20 cut rule are excluded",
+    "motion_order": "on the same test videos, stride-1 distance stays below stride-8 distance",
+    "unit": "video",
+    "bootstrap": "10000 draws, seed 0"
+  },
+  "control_useful": "test linear top-1 at least 0.10. Below that, do not add seeds.",
+  "expand_seeds_only_if": [
+    "control top-1 is at least 0.10",
+    "early adjacent distance is below control and below late, both paired 95 percent CI upper bounds below 0",
+    "early top-1 exceeds control and late by at least 0.01, both paired 95 percent CI lower bounds above 0",
+    "early stride-8 distance exceeds early stride-1 distance",
+    "early representation rank is at least 0.9 times the control rank"
+  ],
+  "do_not": ["new loss", "new architecture", "coefficient search", "ALOI", "change official failure calls", "delete existing caches"]
+}

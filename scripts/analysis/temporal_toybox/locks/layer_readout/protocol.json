@@ -1,0 +1,34 @@
+{
+  "locked_before_scores": true,
+  "no_new_training": true,
+  "heldout_73_unused": true,
+  "aloi_sealed": true,
+  "reuse": {
+    "intermediate_preservation": "A 100-step match of later blocks to a different teacher. It is not a layer readout of the temporal checkpoints.",
+    "temporal_order_layer": "Held before any training. It targeted a ResNet order loss, not these DINOv2 checkpoints."
+  },
+  "models": ["frozen", "control", "smooth"],
+  "checkpoints": "seed 0, 4000 steps, last-4 Q/V LoRA. Blocks 0-7 have no adapter.",
+  "readout": "Each block's patch tokens, then the same masked pooled feature used in training. The final row applies the frozen output norm and is the representation that was trained. Blocks 0-7 are computed once and shared.",
+  "data": "Existing Toybox development queries, 72 objects, and the existing ABO development indices. Not the 73 held-out objects.",
+  "metrics": {
+    "local_smoothness": "Mean adjacent feature distance on the 7-frame Toybox series.",
+    "long_range": "Mean feature distance at lag 4 on that series, the gap used by the existing positive pair.",
+    "viewpoint_structure": "Mean per-spin Spearman of circular viewpoint gap and ABO feature distance. Reported, not a selection score.",
+    "retrieval": "Existing same-category Toybox cross-view mAP.",
+    "category": "Existing ABO macro category readout.",
+    "viewpoint_preservation": "Existing pose MAE, reported only, and 90-degree identity AP."
+  },
+  "comparison": "Every contrast is the trained model minus the frozen model at the same layer. A shared prefix value is not a learning effect.",
+  "evidence_rule": {
+    "eligible_layers": ["block8", "block9", "block10", "block11", "final"],
+    "requires_all": [
+      "Adjacent-distance contrast versus the same frozen layer has upper confidence bound < 0.",
+      "Retrieval contrast versus the same frozen layer has lower confidence bound > 0.",
+      "Category is at least the same frozen layer minus 0.01.",
+      "90-degree identity AP is at least the same frozen layer minus 0.005."
+    ],
+    "if_none": "Do not propose layer aggregation, concatenation, or a new projection head."
+  },
+  "bootstrap": "10000 resamples, seed 0. Toybox units are objects. ABO pose and identity units are spins. Category uses the point floor above."
+}

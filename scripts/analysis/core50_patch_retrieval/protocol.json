@@ -1,0 +1,46 @@
+{
+ "frozen_at": 1795815724.4605906,
+ "cost": {
+  "pairs": 13479007,
+  "frames": 13491,
+  "n_gallery": 4495,
+  "n_query": 8996,
+  "valid_tokens_per_image": 576,
+  "seconds_per_256_pairs": 0.0012216909071867121,
+  "expected_wall_matching_s_2gpu": 128.6498460141097,
+  "benchmark_peak_bytes": 215403008,
+  "at": 1795815680.946886
+ },
+ "checkpoint_sha256": {
+  "control": "fb76cf28eef70312f13284147dc1b0bb44a7e6e0043a2a72335b44c7b5648a64",
+  "local": "e982f9040dc7a8e3d68fb8cb7b2d6d41bd8cd26dfe759ef5f184c31ce964e59b",
+  "global": "690174c80f059fffb3c38ee435e3d397239e9e94df043a8f0229511e1b872b07",
+  "frozen": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73"
+ },
+ "dev_lock_sha256": "5a55c9f94f461da23dbc75b50afe0bd85d06c1fa5e400515fc613cc757d7fda2",
+ "baseline_sha256": {
+  "frozen": "080750a3dd7139dfa16c1bf8526b6e5819ff9eb70e639a7db784899a2053a8a1",
+  "control": "30d63e495d32ffe5a9529031fbad58c60473f633a542d5c1ca1a27e258814f80",
+  "local": "6ae6627c1f53eceebb2c740c6c1631b748f0c313168628a007018f2095d7109c",
+  "global": "a6bdf9fbf818975028f3ed27d278d10cd5e1ad7eb72a3f7c1ba1d81dc9963a64"
+ },
+ "scoring": "Use all 576 valid normalized final DINO patch tokens from the same cached 336px RGB. For every original same-category gallery image compute all patch cosines and average both directed means of nearest-patch cosines. No spatial prior, foreground gate, shortlist or pooled-score fusion.",
+ "reference": "https://openaccess.thecvf.com/content_ICCV_2019/html/Kordopatis-Zilos_ViSiL_Fine-Grained_Spatio-Temporal_Video_Similarity_Learning_ICCV_2019_paper.html",
+ "precision": "Same bf16 autocast encoder as original; L2 normalization in fp32, then fp16 patch GEMM with fp32 accumulation, fp16 dot output and fp32 reductions.",
+ "gallery_session": 2,
+ "query_sessions": [
+  4,
+  6
+ ],
+ "categories": [
+  2,
+  5,
+  8
+ ],
+ "tie_tolerance": 1e-05,
+ "metrics": "Original mAP primary and R@1 secondary. Exact object ID relevance, wrong first in tied 1e-5 AP buckets; every top-tied image must be relevant for R@1. Average queries inside object/session, then equally weight the two sessions and 15 objects.",
+ "contrasts": "Compare each endpoint to its own stored pooling result. For Local vs each comparator report patch difference and the change of this gap vs pooling (interaction). Bootstrap the same 15 paired object indices 10000 times, seed 0, exploratory percentile 95% intervals, no confirmatory gate.",
+ "no_new_model_updates": true,
+ "original_decision": "unchanged: 5 of 6, no expansion",
+ "matcher_sha256": "89cd479ca2cb861b1e5cf380a036dfa6ffe1ba666e5a2667a8b8968332fb9551"
+}

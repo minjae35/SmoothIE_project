@@ -1,0 +1,58 @@
+{
+  "name": "ssl_base_smoothness",
+  "locked_before_scores": true,
+  "question": "Does the utility of the existing A+B smoothness penalty depend on the base self-supervised objective?",
+  "prior_check": {
+    "identical_experiment_found": false,
+    "abo_only_2000": "preservation plus or minus A+B, not InfoNCE, and no image-augmentation arm",
+    "formation_ssl": "ResNet-18 SimCLR on ImageNet plus ABO, arms C/M/S, no temporal-viewpoint InfoNCE and no DINOv2 LoRA",
+    "trajssl": "mentioned only as a tangent-alignment family that was not trained",
+    "sparse_views": "InfoNCE on v versus v+90 against local or nonlocal L2, not image augmentation and not A+B",
+    "temporal_toybox": "InfoNCE plus adjacent L2, not A+B and not an image-augmentation arm",
+    "object_aware": "factorized InfoNCE plus A+B on mixed natural and catalog positives, not this 2x2",
+    "decision": "run the 2x2 once at seed 0"
+  },
+  "arms": {
+    "frozen": "DINOv2 ViT-B/14, not trained",
+    "temporal_control": "symmetric InfoNCE, positives are clean slot 0 and slot 4 of the same 5-degree window",
+    "temporal_smoothness": "temporal_control plus A+B with coefficient 1",
+    "image_control": "symmetric InfoNCE, positives are two shifts of the center frame",
+    "image_smoothness": "image_control plus the same A+B with coefficient 1"
+  },
+  "shared_conditions": {
+    "data": "ABO train windows from build_pool and extended_schedule, seed 0, 2000 updates, batch 16",
+    "encoder": "LoRAStudent, last 4 blocks, Q and V, rank 4, alpha 4",
+    "initialization": "one shared seed-0 LoRA state, B is zero so step 0 matches frozen CLS",
+    "optimizer": "AdamW lr 1e-5, betas 0.9 and 0.999, weight decay 1e-4, grad clip 1, bf16 forward, float32 loss",
+    "temperature": 0.1,
+    "negatives": "other families in the batch only; same-family off-diagonal entries are masked in every arm",
+    "augmentation": "existing shifts (3, 0) and (0, 3) of the official center crop; applied only as image-control positives",
+    "smoothness_inputs": "official clean crops of the five continuous slots; shifts, far, and variance views are not on the A+B trajectory",
+    "smoothness_implementation": "train_instance_aware.batch_terms and smoothness, coefficient 1, caps from instance_aware/reference_caps.json",
+    "not_used": "no new loss, no coefficient search, no preservation or LDIFS term, no anchor term, no architecture search",
+    "excluded": "ALOI remains sealed; selection.json and the official winner are not updated"
+  },
+  "primary_downstream": "CORe50 development retrieval mAP, object-then-session, categories 2, 5 and 8, gallery session 2, query sessions 4 and 6",
+  "metrics": [
+    "local D(5 degrees) and P95 on the existing internal-dev spins",
+    "fixed-E and log-speed jerk on the existing internal-dev windows",
+    "category balanced accuracy, identity retrieval, viewpoint D90, rank, variance",
+    "CORe50 image retrieval mAP and recall at 1",
+    "multiview object recognition",
+    "HMDB51 video readout"
+  ],
+  "contrasts": [
+    "temporal_smoothness minus temporal_control",
+    "image_smoothness minus image_control",
+    "difference of those two differences"
+  ],
+  "uncertainty": "paired bootstrap, 10000 draws, seed 0, family units for geometry and category, object units for CORe50",
+  "success_image_smoothness": {
+    "local_smoothness": "D5 and P95 strictly below frozen and strictly below image_control",
+    "trajectory": "fixed-E and log-speed jerk strictly below frozen and strictly below image_control",
+    "category": "balanced accuracy at least frozen minus 0.01",
+    "retrieval": "mAP at least 0.005 above frozen and at least 0.005 above image_control, and both paired 95 percent CI lower bounds above 0"
+  },
+  "stop_rule": "If any success item fails, stop. Do not add a loss, coefficient, seed, or architecture. Do not propose an independent evaluation. Do not change prior failure judgments.",
+  "success_only_followup": "Only if every success item passes, propose extra seeds and an independent evaluation, and make one figure and one table."
+}

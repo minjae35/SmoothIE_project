@@ -1,0 +1,39 @@
+{
+  "steps": 500,
+  "batch": 32,
+  "lr": 1e-05,
+  "weight_decay": 0.05,
+  "clip": 1.0,
+  "seed": 0,
+  "shifts": [
+    [
+      0,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      -3,
+      0
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      -3
+    ]
+  ],
+  "train_families": 162,
+  "train_views": 7095,
+  "holdout_families": 64,
+  "loss": "mean 1 - cosine",
+  "proposed_target": "L2-normalized 5-view teacher of the unshifted image",
+  "control_target": "L2-normalized frozen feature of the unshifted image",
+  "retrieval_loss": false,
+  "labels": false,
+  "core50_training": false
+}

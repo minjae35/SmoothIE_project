@@ -1,0 +1,19 @@
+{
+  "locked_before_scores": true,
+  "name": "observation_consistent",
+  "hypothesis_unchanged": "Observation-Consistent Smoothness. Average cosine distance of two unit-vector pairs is 0.5*||delta_mean||^2 + 0.125*||delta_A-delta_B||^2.",
+  "cohort": "The last 64 sorted train render zips. Same holdout as the illumination pair experiment. Development data, not an independent evaluation.",
+  "pair": {"bundle": "b00", "azimuths": [0, 5], "elevation": 15, "background": 0, "stored_light": 0, "rendered_light": 1},
+  "images": 128,
+  "renderer": "scripts/analysis/local/object_crop/render.py make_view. Same camera(), crop, bicubic 336, and shade. Existing zips are not modified.",
+  "acceptance": "Replaying the stored light must reproduce each stored RGB exactly. The new view must have the same eye, R, K, and crop box as the stored view. Any mismatch aborts before scores.",
+  "exclusion_before_scores": "An object is removed if either opposite-light image has max absolute pixel difference 0 against the stored same-camera image. The exclusion list is fixed before feature encoding.",
+  "models": ["frozen", "control", "smooth"],
+  "checkpoints": "outputs/smoothie_analysis/temporal_toybox/{control,smooth}/checkpoint.pt step 4000 seed 0. Frozen is the same backbone without those adapters.",
+  "feature": "336 RGB, final-norm patch tokens, per-patch L2, masked mean, L2. The mask is all patches, matching the existing render readout.",
+  "components": {"common": "0.5*||delta_mean||^2", "variance": "0.125*||delta_A-delta_B||^2", "total": "mean cosine distance of the two 5-degree pairs"},
+  "counterfactual": "Removing only the variance term leaves the common component. Compare that value with Frozen's measured total distance.",
+  "bootstrap": {"draws": 10000, "seed": 0, "unit": "object"},
+  "excluded_elsewhere": ["the 73 Toybox objects", "ALOI"],
+  "training": false
+}

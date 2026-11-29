@@ -1,0 +1,55 @@
+{
+  "status": "locked_before_scores",
+  "role": "Development diagnostic on the already opened CORe50 development split. Not an independent final evaluation. ALOI stays sealed. The Toybox 73 held-out objects are not used. Test categories 1, 3, 4, 6, 7, 9, 10 and test sessions 1, 3, 7, 10 stay sealed. No encoder update, no new loss, no new dataset.",
+  "question": "Does temporal smoothness keep the correct object identity under continuous frames more than temporal control and more than gradient-matched non-local, without losing recognition or discrimination?",
+  "data": {
+    "split": "development",
+    "categories": [2, 5, 8],
+    "objects": 15,
+    "gallery_session": 2,
+    "query_sessions": [4, 6],
+    "gallery": "Fixed same-category session-2 frames. Queries never enter the gallery.",
+    "continuity": "Filename frame indices within one object-session. A pair or window is used only when successive indices differ by 1.",
+    "what_this_is_not": "CORe50 sessions change background, illumination and hand trajectory together. There is no viewpoint-only label, so this is not a pure viewpoint-transfer test."
+  },
+  "models": {
+    "frozen": "cached temporal_toybox/frozen_pooled.npy",
+    "control": "cached temporal_toybox/control_pooled.npy",
+    "smooth": "cached temporal_toybox/smooth_pooled.npy",
+    "nonlocal": "outputs/smoothie_analysis/temporal_toybox/matched/weak_nonlocal checkpoint, forward only, same 336 pooled features"
+  },
+  "reuse": "Frozen, control and smooth session-retrieval mAP already stored in temporal_toybox/development.json under the same gallery rule is the recognition mAP of record if recomputation matches within 1e-4. A mismatch stops the comparison. Frame-level hit, flip, window, margin and adjacent distance were not stored for these four checkpoints and are computed once.",
+  "hit": "A query frame is correct only when every same-category gallery frame within tie tolerance 1e-5 of the top cosine belongs to the queried object. This is the existing tie-aware recall at 1.",
+  "aggregation": "Mean inside an object-session. A session with no eligible pairs is omitted from that object. Then the unweighted mean of the remaining query sessions. Objects are sorted by id. An object with no eligible pairs is omitted from that contrast. Bootstrap resamples the remaining object-level paired differences 10000 times with seed 0 and reports the 2.5 and 97.5 percentiles.",
+  "metrics": {
+    "accuracy": "Tie-aware hit rate on all query frames.",
+    "map": "Existing tie-aware retrieval mAP on all query frames.",
+    "flip_all": "Among adjacent query pairs whose first frame that model got right, the fraction whose next frame is wrong.",
+    "flip_common": "Same flip, restricted to pairs whose first frame is correct for all four models.",
+    "window_all": "Fraction of length-7 windows in which every frame is correct.",
+    "window_common": "Same window rate, restricted to windows whose first frame is correct for all four models.",
+    "margin": "Max cosine to the true object's gallery frames minus max cosine to any other object in the same-category gallery.",
+    "adjacent_distance": "Mean cosine distance between consecutive query frames. Reported only. It cannot make the claim succeed."
+  },
+  "window": {
+    "frames": 7,
+    "steps": 6,
+    "time": "0.3 seconds at CORe50's published 20 Hz acquisition. The length is fixed before scores and is not changed if the result is null."
+  },
+  "success_requires_all": [
+    "At least 10 of the 15 objects have one or more common-correct adjacent pairs, and at least 10 have one or more common-start windows. Otherwise the comparison is unidentified.",
+    "Smoothness accuracy and mAP point estimates are each at least Frozen minus 0.005 and Control minus 0.005.",
+    "The object-level interval for Smoothness minus Frozen, and Smoothness minus Control, has an upper bound of at least 0 for both accuracy and mAP. An interval lying entirely below 0 is a drop.",
+    "On common-correct starts, the flip reduction versus Control and versus Non-local is at least 0.01 in the point estimate, and each interval for comparator minus Smoothness has a lower bound above 0.",
+    "On common-correct starts, the window-all-correct gain versus Control and versus Non-local is at least 0.01 in the point estimate, and each interval for Smoothness minus comparator has a lower bound above 0.",
+    "On all query frames, Smoothness margin is at least Frozen minus 0.005, and the interval for Smoothness minus Frozen has an upper bound of at least 0."
+  ],
+  "does_not_count": [
+    "A flip or window gain that appears only on all pairs, or only on the frames one model happened to get right, and not on the common-correct starts.",
+    "A smaller adjacent distance.",
+    "Higher constancy of a wrong object.",
+    "A gain that comes with an accuracy, mAP or margin drop beyond the rules above."
+  ],
+  "nonlocal_limit": "The non-local coefficient was chosen so its initial weighted gradient matched the local term. The match was not maintained during training, the pair is the same t versus t+4 pair used as the InfoNCE positive, and the run is one seed. A null difference does not prove that every alignment method equals smoothness.",
+  "stop": "If the comparison is unidentified or the success rules fail, stop. Do not open another dataset, retune lambda, or propose a new training method from this result."
+}

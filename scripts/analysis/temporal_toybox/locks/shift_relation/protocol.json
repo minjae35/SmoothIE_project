@@ -1,0 +1,52 @@
+{
+  "locked_before_training": true,
+  "name": "shift_relation",
+  "question": "Does applying one shared spatial shift to a positive pair of different viewpoints, rather than an independent shift on each frame, ease the smoothness-utility conflict inside the existing Toybox temporal learner?",
+  "not_a_contribution": "Generic data augmentation is not a research contribution. Inference-time 5-shift averaging is not assumed to transfer to training.",
+  "arms": ["shared", "independent"],
+  "relationship": {
+    "shared": "One shift index is drawn per object in the batch and applied to t, t+1 and t+4.",
+    "independent": "A separate shift index is drawn for each of t, t+1 and t+4."
+  },
+  "shifts": [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]],
+  "fill": 255,
+  "marginal": "Every frame is uniform over the five shifts. Only the dependence across the three frames changes.",
+  "seeds": {"init": 0, "group_order": 0, "shared_shift": 1, "independent_shift": 2, "bootstrap": 0},
+  "steps": 4000,
+  "batch": "4 objects, frames t, t+1, t+4",
+  "loss": "Symmetric InfoNCE, temperature 0.1, positive t versus t+4, plus weight 0.2 on mean relu(1 - patch cosine - 0.2). Smoothness coefficient is 0. No new term.",
+  "architecture": "Frozen DINOv2 ViT-B/14, last-4 Q/V LoRA rank 4 alpha 4, 49152 trainable parameters",
+  "optimizer": {"name": "AdamW", "lr": 1e-5, "weight_decay": 1e-4, "clip": 1.0, "precision": "bf16"},
+  "data": "outputs/smoothie_analysis/temporal_toybox/clips.json",
+  "images_per_step": 12,
+  "evaluation": {
+    "toybox_queries": 72,
+    "source": "outputs/smoothie_analysis/toybox_external",
+    "abo": "selective_seed0 dev_lock category, 90 degree identity, pose",
+    "core50": "development object mAP",
+    "excluded": "the 73 held-out objects",
+    "aloi": "sealed",
+    "davis": false,
+    "translation": "On each query's unshifted 7-frame series, after the existing 336 bilinear resize, mean 1-cosine against the four nonzero training shifts."
+  },
+  "bootstrap": {"draws": 10000, "seed": 0, "unit": "object"},
+  "floors": {
+    "frozen_category": 0.8845588235294117,
+    "frozen_identity": 0.8254318993972354,
+    "frozen_pose": 17.87431539412217,
+    "frozen_core_map": 0.2782186506318277,
+    "frozen_toybox_distance": 0.03732660680543631
+  },
+  "gates": {
+    "viewpoint_vs_frozen": "shared minus frozen adjacent distance, object CI upper < 0",
+    "downstream_vs_independent": "shared minus independent Toybox mAP point >= 0.005 and CI lower > 0",
+    "core50_floor": "shared CORe50 mAP >= frozen - 0.005",
+    "category": "shared >= frozen - 0.01",
+    "identity_90": "shared >= frozen - 0.005",
+    "pose": "shared MAE <= frozen + 0.5",
+    "distinction": "shared minus independent translation distance CI upper >= 0. A translation drop versus frozen without the viewpoint gate is shift invariance, not viewpoint smoothness."
+  },
+  "reported_not_gates": ["log-speed jerk", "independent-arm preservation"],
+  "stop": "If any gate fails, do not change the shift size, loss, seed, or architecture.",
+  "duplicates_not_repeated": ["temporal training had no spatial shift", "5-shift distillation matches one image to an average teacher", "patch origin is a coordinate readout", "CARE positives are two shifts of one frame"]
+}

@@ -1,0 +1,74 @@
+{
+  "locked_before_scores": true,
+  "not_for_heldout_73": true,
+  "heldout_73_unused": "The 73-object evaluation is not used for selection, scoring, or tuning.",
+  "design": {
+    "cells": {
+      "weak_local": "existing Temporal Smoothness checkpoint, pair (t, t+1), lambda 0.5052485834408159",
+      "strong_nonlocal": "existing Non-local L2 checkpoint, pair (t, t+4), same lambda",
+      "strong_local": "new, pair (t, t+1), lambda set so the initial weighted gradient matches the existing nonlocal arm",
+      "weak_nonlocal": "new, pair (t, t+4), lambda set so the initial weighted gradient matches the existing local arm"
+    },
+    "stored_init_grads": {
+      "lambda": 0.5052485834408159,
+      "rank": 0.24007442593574524,
+      "adjacent": 0.04752212390303612,
+      "nonlocal": 0.08233239874243736,
+      "ratio_nonlocal_over_adjacent": 1.7325067143553587
+    },
+    "targets": {
+      "weak_effective": 0.024010485784107936,
+      "strong_effective": 0.04159832783590089,
+      "definition": "weak = stored lambda times stored adjacent gradient median; strong = stored lambda times stored nonlocal gradient median"
+    },
+    "calibration": "Recompute both pair gradients on the same 32 training batches, same initialization, and same sample order. Set the new local lambda to strong_effective divided by the fresh adjacent median, and the new nonlocal lambda to weak_effective divided by the fresh nonlocal median. If either fresh median differs from the stored median by more than 10 percent, stop before the 4000-step runs.",
+    "training": {
+      "seed": 0,
+      "init": "84bace4582130b7f6a5f281fd8af84d378b4403bcb8eb163008dbc01e7863fb0",
+      "steps": 4000,
+      "optimizer": "AdamW lr 1e-5, weight decay 1e-4, clip 1",
+      "architecture": "DINOv2 ViT-B/14 last-4 Q/V LoRA rank=alpha=4",
+      "sampling": "the existing group_order with numpy seed 0",
+      "loss": "the existing base loss plus lambda times the squared pooled distance of one pair",
+      "reuse_checkpoints": ["control", "smooth", "nonlocal"]
+    },
+    "confound": "The nonlocal pair (t, t+4) is the InfoNCE positive. Matching the gradient scale separates the coefficient from the pair index. It does not separate a temporal gap from the contrastive target, because those are the same index."
+  },
+  "time_estimate_before_training": {
+    "source": "finished.json of the identical 4000-step runs",
+    "control_s": 147.15138006210327,
+    "smooth_s": 147.20862531661987,
+    "nonlocal_s": 149.27270030975342,
+    "per_new_arm_s": 149.27,
+    "two_arms_s": 298.54,
+    "note": "An 8-step probe is timed after calibration and before the 4000-step runs. The recorded runs did not log gradient norms; the new runs log them every 50 steps."
+  },
+  "evaluation": {
+    "data": "existing Toybox query 72 and the existing ABO development readouts",
+    "excluded": "the 73 held-out objects",
+    "arms_reported": ["frozen", "control", "weak_local", "strong_local", "weak_nonlocal", "strong_nonlocal"],
+    "smoothness": "adjacent 1-cosine on the seven-frame Toybox series",
+    "retrieval": "tie-aware cross-clip mAP, ryplus queries against same-category rxplus",
+    "category": "ABO macro category",
+    "viewpoint": "ABO pose MAE and 90-degree identity AP",
+    "bootstrap": "10000 object resamples, seed 0"
+  },
+  "success": {
+    "core": {
+      "smoother_than_frozen": "object mean adjacent distance below Frozen and the bootstrap interval of arm minus Frozen has upper bound < 0",
+      "retrieval_vs_control": "object mean mAP at least Control, and the bootstrap interval of arm minus Control has lower bound > -0.005"
+    },
+    "preservation": {
+      "category": "ABO macro category >= 0.8745588235294117, Frozen 0.8845588235294117 minus 0.01",
+      "identity_90": "90-degree identity AP >= 0.8204318993972354, Frozen 0.8254318993972354 minus 0.005",
+      "pose_mae": "reported against Frozen 17.87431539412217, no extra numeric gate"
+    },
+    "arm_passes": "core and preservation both hold",
+    "stop": "If both new arms miss the core, do not change lambda and do not train another run."
+  },
+  "interpretation": {
+    "locality": "At a fixed strength, compare the local pair with the nonlocal pair. The sign has to agree at both strengths, with both intervals excluding 0, before a locality effect is separated from strength.",
+    "strength": "At a fixed pair, compare the strong coefficient with the weak coefficient under the same rule.",
+    "limit": "Do not read a nonlocal result as alignment that is independent of the InfoNCE positive."
+  }
+}

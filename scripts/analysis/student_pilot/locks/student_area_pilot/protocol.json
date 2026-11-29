@@ -1,0 +1,76 @@
+{
+ "locked_before_scores": true,
+ "seed": 0,
+ "split": "the saved seed-0 split, 146 train families and 16 monitor families",
+ "init": "fresh Frozen BlockStudent, not a previous student checkpoint",
+ "layers": "last two blocks, final LayerNorm, CLS",
+ "objective": "mean 1-cosine",
+ "optimizer": {
+  "name": "AdamW",
+  "lr": 1e-05,
+  "weight_decay": 0.05,
+  "batch": 32,
+  "grad_clip": 1.0
+ },
+ "epochs": 20,
+ "train_budget_seconds": 1800,
+ "budget_excludes": "preparation and fixed-input scoring",
+ "input": {
+  "source": "the existing 224 square crop",
+  "area": "numpy Generator.uniform half-open [0.80, 1.00)",
+  "side": "224 * sqrt(area), kept inside the source square",
+  "origin": "independent uniform on the valid top and left interval",
+  "resize": "existing crop_square bicubic back to 224",
+  "identity": "a side within 1e-4 of 224 is copied and not resampled"
+ },
+ "student_input": "that area crop y",
+ "teacher": "frozen weights, existing five white shifts, L2, mean, L2, computed on the same y",
+ "rejected_target": "cached 5-shift teacher of the uncropped x",
+ "shifts": [
+  [
+   0,
+   0
+  ],
+  [
+   3,
+   0
+  ],
+  [
+   -3,
+   0
+  ],
+  [
+   0,
+   3
+  ],
+  [
+   0,
+   -3
+  ]
+ ],
+ "fixed_input_score": "unshifted x and its cached teacher, image-sum relative error, train and monitor separately",
+ "selection_epochs": [
+  1,
+  2,
+  5,
+  10,
+  20
+ ],
+ "selection": "smallest monitor image-sum relative error; earlier checkpoint wins a tie; Frozen is not a candidate",
+ "joint_eval": "run the unchanged joint evaluation once only when the selected monitor relative error is below 1",
+ "joint_thresholds_unchanged": true,
+ "comparison": "reuse the fixed-input student_joint run; do not recompute it",
+ "excluded": [
+  "ALOI",
+  "Toybox 73",
+  "official test",
+  "DAVIS",
+  "336 patch pooling",
+  "extra augmentation",
+  "new loss",
+  "new head",
+  "new data"
+ ],
+ "previous_joint_failure": "unchanged",
+ "scope": "one seed development effect of widening the input while keeping y and its teacher aligned"
+}

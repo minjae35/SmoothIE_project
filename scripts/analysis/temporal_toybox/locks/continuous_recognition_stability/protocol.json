@@ -1,0 +1,75 @@
+{
+  "status": "locked_before_scores",
+  "role": "Development diagnostic on already opened data. Not an independent final evaluation. ALOI stays sealed. The separate Toybox 73 held-out objects stay unused. No encoder update, no new loss, no new dataset, no download.",
+  "question": "On small continuous viewpoint and time changes, does the existing temporal smoothness term keep the correct object decision more stably than temporal control and than the gradient-matched nonlocal arm, without giving up recognition, category, or viewpoint?",
+  "models": {
+    "frozen": "DINOv2 ViT-B/14 with no LoRA",
+    "control": "temporal_toybox/control, seed 0, step 4000, InfoNCE from t to t+4, lambda 0",
+    "smooth": "temporal_toybox/smooth, seed 0, step 4000, same objective plus adjacent L2, lambda 0.5052485834408159",
+    "nonlocal": "temporal_toybox/matched/weak_nonlocal, seed 0, step 4000, pair t and t+4, lambda 0.29163678550863076. This matches the original smoothness term's initial weighted gradient. The same-lambda nonlocal checkpoint is not this control."
+  },
+  "readers": {
+    "same_for_every_model": true,
+    "no_selection_after_scores": "All 72 Toybox query objects, all 64 ABO pose objects, and all 62 labeled category objects are kept. No clip or object is dropped because its score is high or low.",
+    "toybox_identity": "Tie-aware top set on cosine, tolerance 1e-5. Correct only when every gallery row in the top set has the true object id. The prediction is that set of object ids. A flip is a change of the set. Gallery is the four rxplus frames of the six already opened query objects in the same category, including the object. Frames are the seven successive ryplus frames already extracted, in frame-number order, with no wrap.",
+    "abo_identity": "The existing query_shift decision: 64 pose objects, 72 azimuths at 5 degrees, closed loop, gallery azimuths 0,6,...,66. Frozen, control, and smooth aggregates must match query_shift.json. Weak nonlocal is the missing arm on this same decision.",
+    "abo_category": "View-level LogisticRegression, C=1, lbfgs, max_iter=1000, tol=1e-4, fit_intercept=true, class_weight=null, random_state=0, fit on every stored view of the 1093 fit objects. Evaluate each of the 72 azimuths of the 62 category objects. Spins e7e16e4e and 2889a269 have no product type in the category list and are excluded only from this reader. A flip is a change of the predicted product type, including the closed 5-degree step. If n_iter reaches 1000, this reader is not interpreted.",
+    "reused_not_refit": "Prototype category macro and pose MAE are the published final-layer numbers. They are checked, not refit."
+  },
+  "metrics": {
+    "accuracy": "Mean of per-frame correctness inside an object, then the unweighted mean across objects. For the category reader the decision accuracy is the unweighted mean across product types of those object means.",
+    "flip_rate": "Mean, inside an object, of adjacent pairs whose prediction changes, then across objects.",
+    "correct_to_wrong": "Among adjacent pairs whose start frame is correct for that model, the fraction whose next frame is wrong. A single-model rate omits objects with no correct start. A paired contrast keeps only objects with a defined rate for both models. Both counts are reported.",
+    "common_correct_to_wrong": "The same fraction on start frames where all four models are correct. Objects with no such pair are omitted only here.",
+    "maintain_all": "Fraction of objects whose every evaluated frame is correct.",
+    "maintain_pairs": "Mean fraction of adjacent pairs that are both correct.",
+    "local_smoothness": "Mean adjacent cosine distance, 1 minus cosine, on the same frames.",
+    "relationship": "Spearman of adjacent distance versus correct-to-wrong inside a model, and Spearman of the smoothness-minus-control distance change versus the smoothness-minus-control unconditional flip change. Average ranks. A draw with zero variance is skipped. If more than 20 percent of draws are undefined, the interval is undefined and the relationship is not established."
+  },
+  "aggregation": {
+    "toybox": "Twelve categories, six objects each. Point estimate is the unweighted object mean, which equals the category macro. Bootstrap resamples categories with replacement and then objects inside the drawn category with replacement, 10000 times, seed 0.",
+    "abo_identity": "Sixty-four objects, equal weight. Bootstrap resamples objects with replacement, 10000 times, seed 0.",
+    "abo_category": "Point estimate is the macro over the 17 product types. Bootstrap resamples product types with replacement and objects inside the drawn type with replacement, 10000 times, seed 0."
+  },
+  "bars": {
+    "accuracy_tolerance": 0.01,
+    "accurate_floor": 0.5,
+    "saturation_correct_to_wrong": 0.005,
+    "pose_tolerance_deg": 0.5,
+    "prototype_tolerance": 0.01,
+    "distance_atol": 0.0001,
+    "pose_atol": 0.001,
+    "bootstrap": 10000,
+    "seed": 0,
+    "tie": 1e-5
+  },
+  "published_anchors": {
+    "toybox_distance_mean": {
+      "frozen": 0.03732660680543631,
+      "control": 0.08416453787746529,
+      "smooth": 0.05851673099419309,
+      "nonlocal": 0.058447806656153664
+    },
+    "prototype_category": {
+      "frozen": 0.8845588235294117,
+      "control": 0.8808823529411764,
+      "smooth": 0.8808823529411764,
+      "nonlocal": 0.8808823529411764
+    },
+    "pose_mae": {
+      "frozen": 17.87431539412217,
+      "control": 18.378366613410442,
+      "smooth": 18.133317888894116,
+      "nonlocal": 18.196844571458627
+    }
+  },
+  "decision": {
+    "saturated": "If every model's correct-to-wrong rate is below saturation_correct_to_wrong, that reader cannot support a smoothness benefit. A tiny interval that excludes zero is not enough.",
+    "recognition_kept": "Smoothness accuracy is at least the accurate floor and is no more than accuracy_tolerance below frozen.",
+    "instability_reduced": "Smoothness minus control correct-to-wrong is negative and its interval upper bound is below zero, and the same is true versus nonlocal.",
+    "preservation": "Published prototype category for smoothness is no more than prototype_tolerance below frozen. Recomputed pose MAE for smoothness is no more than pose_tolerance_deg above frozen. An interval that contains zero is not proof of preservation.",
+    "relationship_claim": "Only if the Spearman interval excludes zero. Distance versus flips must be positive to match the smoothness hypothesis. The paired change correlation must be positive to say that the objects which became smoother are the objects which flipped less.",
+    "develop": "Develop the existing adjacent L2 term for this question only if preservation holds and at least one unsaturated reader has both recognition_kept and instability_reduced. Otherwise do not change lambda, the loss, the architecture, or the data. A previously published retrieval gain is not this result. The gradient match was initial only."
+  },
+  "reproduction_gate": "Do not interpret a reader if its gate fails. Toybox adjacent-distance means must match published_anchors within distance_atol. Frozen, control, and smooth query_shift aggregates must match the saved JSON. Recomputed pose MAE must match published_anchors within pose_atol. Prototype numbers must match the saved development and matched reports."
+}

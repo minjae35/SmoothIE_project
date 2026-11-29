@@ -1,0 +1,21 @@
+{
+  "locked_before_scores": true,
+  "checkpoint": "dreamsim dinov2_vitb14 single backbone, release v0.2.1. Not the ensemble and not the patch variant.",
+  "compatibility": "The released base weights match the local DINOv2 ViT-B/14 exactly. LoRA is rank 16 on the fused qkv of all 12 blocks and is merged into those weights. ImageNet normalization matches. The published demo resizes to 224 and reads a CLS token. This comparison instead uses the existing 336 bilinear input, final-norm patch pooling, and development metrics, which this backbone can run unchanged.",
+  "reuse_frozen": "Toybox, ABO, CORe50 and DAVIS Frozen numbers stay the stored development results. Frozen features are not encoded again.",
+  "heldout_73_unused": true,
+  "aloi_sealed": true,
+  "no_new_training": true,
+  "metrics": ["toybox_adjacent_distance", "toybox_jerk", "toybox_map", "abo_category", "abo_pose_mae", "abo_identity_ap_90", "abo_log_speed_second", "abo_d5", "core_map", "davis_jf"],
+  "joint_rule": {
+    "smoother": "Toybox adjacent distance, aligned minus frozen, has upper confidence bound < 0.",
+    "retrieval": "Toybox mAP, aligned minus frozen, has lower confidence bound > 0.",
+    "category": "ABO category is at least frozen minus 0.01.",
+    "identity": "90-degree identity AP is at least frozen minus 0.005.",
+    "viewpoint": "Pose MAE is at most frozen plus 0.5.",
+    "downstream": "CORe50 mAP is at least frozen minus 0.005.",
+    "not_our_method": "A pass describes this public checkpoint only. It is not evidence that our loss, negative, or training caused the change.",
+    "if_fail": "Do not evaluate another public checkpoint."
+  },
+  "bootstrap": "10000 resamples, seed 0, paired by the existing object or spin unit."
+}

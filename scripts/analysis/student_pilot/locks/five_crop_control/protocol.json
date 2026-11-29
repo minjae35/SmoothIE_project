@@ -1,0 +1,58 @@
+{
+ "locked_before_scores": true,
+ "question": "whether the 5-shift average is distinguishable from a general 5-feature average",
+ "control": "standard five-crop: bicubic resize of the existing 224 crop to 256, then four corners and the center",
+ "offsets_left_top": [
+  [
+   0,
+   0
+  ],
+  [
+   32,
+   0
+  ],
+  [
+   0,
+   32
+  ],
+  [
+   32,
+   32
+  ],
+  [
+   16,
+   16
+  ]
+ ],
+ "crop_size": 224,
+ "resized_canvas": 256,
+ "resize": "PIL bicubic, the resize already used by crop_square",
+ "aggregation": "L2-normalize each crop, mean, L2-normalize again, same order as the 5-shift average",
+ "forwards_per_image": 5,
+ "encoder": "Frozen DINOv2 ViT-B/14 CLS, no training",
+ "metrics": [
+  "D5",
+  "D90 group-equal",
+  "rank",
+  "variance",
+  "CORe50 development mAP",
+  "R@1"
+ ],
+ "intervals": "existing group or object bootstrap, 10000 draws, seed 0, for the new control and the reconstructed 5-frame average",
+ "reuse": [
+  "official_dev Frozen and frozen_5view",
+  "official_ma5 adjacent 5-frame points",
+  "Frozen feature caches"
+ ],
+ "excluded": [
+  "ALOI",
+  "Toybox 73",
+  "official test",
+  "DAVIS",
+  "336 patch pooling",
+  "training",
+  "distillation",
+  "a second crop geometry"
+ ],
+ "failure_judgments": "unchanged"
+}

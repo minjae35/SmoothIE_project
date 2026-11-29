@@ -1,0 +1,32 @@
+{
+ "start": 1795820583.4604938,
+ "scale": 0.5,
+ "source_hash": {
+  "frozen": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73",
+  "control_0": "fb76cf28eef70312f13284147dc1b0bb44a7e6e0043a2a72335b44c7b5648a64",
+  "local_0": "e982f9040dc7a8e3d68fb8cb7b2d6d41bd8cd26dfe759ef5f184c31ce964e59b",
+  "global_0": "690174c80f059fffb3c38ee435e3d397239e9e94df043a8f0229511e1b872b07",
+  "control_1": "6bda5f3e134a8867840c7ff85913d924197769bbf1c63beebec01bb817bc781b",
+  "local_1": "ad9ea8be5a2c9d31cc6c8cb10473ffd73a01c18d4c9d91a6422c63026898f15a",
+  "global_1": "249f8122eb160fa4afe7a740bba4ca1cde849134364cb72f17476f89bd6099ae",
+  "control_2": "e452ce9b908321d23eb8a236b60c8ca325d4c51aaba672029341988940ec0bc2",
+  "local_2": "5a901c6a63cf37f1a76c4816eaa3db689363f2fe2b7fe9e64cf82a190029792f",
+  "global_2": "a22518a85ba33e25ef080c5f09336c8a58d9d09a79012e088e48efa04d91ca5d"
+ },
+ "mixed_hash": {
+  "control_0": "05c49b0539af20c8c427f505ed3baceae23bc43cc06fd6e279c8e5bf7e219430",
+  "local_0": "efd32a003a8b1ddcf16a9c223d39f0a761f41415ccc5af309c5befbd4756eb03",
+  "global_0": "0c6dea00edc0723a1236d1e143c95176359c174904115bb6fdfff8a0345cc8ad",
+  "control_1": "05427189f75295052687ea3daf8ddab096a1c254ae62f71346110f8de075d810",
+  "local_1": "3fd70784edd7c9d7e30f72db89571ce756ae67b4a0852d99dac7fadeaada1afb",
+  "global_1": "f6898ee2bdfe82690ab210a39d56a88dea2da0eb545f24d44434a7e974441ad0",
+  "control_2": "d4d6380900a09564fc0a89f161d255a6988fbcca1136bd3bf80518d378276429",
+  "local_2": "609d09c421ecdf287ff4abcb49c60631936c82d507f1732e09662b97424d7a45",
+  "global_2": "c8b439f212bcc0677538a88c7fb094cc7ab8f40354f8e73fdd96f352261adaeb"
+ },
+ "checks": 72,
+ "max_error": 0.0,
+ "conditions": "Original frozen base. A unchanged and B/2 for each Q,V adapter in blocks 8\u201311. Fixed diagnostic coefficient.",
+ "eval": "Same Objaverse 5-degree aligned mean/P95 and patch readouts, ABO trajectory including local/global angles and log speeds, category and viewpoint; NAVI archived matching and PnP, CORe50 pooled and patch retrieval; DAVIS archived propagation and J/F. Frozen once, original results reused; fill missing full-strength synthetic and trajectory values.",
+ "inference": "For each seed and same-unit three-seed average use paired percentile bootstrap 10000 draws seed 0, keep category-stratified ABO and object-weighted DAVIS sequence cluster estimands. Local minus both controls at half, each half minus original and Frozen. No new gates; 5/6 unchanged, ALOI sealed."
+}

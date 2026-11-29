@@ -1,0 +1,16 @@
+{
+  "study": "Frozen ABO-only 2000-step pair, CORe50 development temporal predictability",
+  "scope": "One development evaluation. No training, model selection, official Test, Assembly processing or dataset search.",
+  "split": "Development categories 2,5,8, five physical objects each, sessions 2,4,6; all consecutive frames inside each object-session, lag 1, no wraparound. Expected 45 sequences, 13491 frames.",
+  "checkpoint_sha256": {
+    "control": "80f3fbaf119e9f897ea9c0c493e4873d1baa295c93a2252bb6f22b85766e6351",
+    "candidate": "ad31f174b93181a08d671feafc4f6211c73d8a66beb8ba66e89b25afce4431f6"
+  },
+  "encoding": "Re-use development load_frame, complete load_student and encode_chunks for unit CLS, no gradients, evaluation mode, BF16 forward as in downstream. Decode each frame once and encode it once for each role. Compute cosine errors in float64.",
+  "score": "For each physical object pool sums across its sessions. G = 1 - sum cosine error(unit(2*current - past), next) / sum cosine error(current, next). Average G equally over objects. A positive G beats current-frame copying. Positive candidate-control is relative improvement.",
+  "shuffled_history": "Primary order control. Hold each current/next fixed. For current position t>=2 take a uniform draw from earlier positions 0..t-2, i.e. a randomly shuffled past excluding the true predecessor and any future frame. At t=1 the only past is retained. Each sequence has its own PCG64 seed [0, session, numeric_object_id, 1]. Identical indices for both models.",
+  "shuffled_sequence": "Descriptive full-sequence control requested alongside history shuffling. One uniform permutation of the whole recording with PCG64 seed [0, session, numeric_object_id, 2], without replacement. Slide over that order; same permutation for both models. Copy/target pairs change, so this is not the fixed-target specificity test.",
+  "ci": "Paired physical-object percentile bootstrap, 10000 draws of 15 objects with replacement, identical draws for every contrast. Objects sorted by numeric ID, default_rng(0), two-sided 2.5/97.5 percentiles. Also report ordered minus shuffled-history contrast of the candidate-control difference.",
+  "decision": "Ordered mean candidate minus control two-sided 95% lower endpoint >0, and that positive difference disappears on history shuffle (shuffled point difference <=0). Report shuffled CI and interaction, do not infer equivalence from non-significance. Absolute improvement over copy requires ordered candidate G>0, report its CI. Neither study gate decides overall project success.",
+  "independence_note": "All 32 former ABO confirmation families occur in the latest 2000-step fit schedule (geometry and/or preservation batches). This list is ineligible for independent confirmation of these models. CORe50 development was previously used for downstream evaluation."
+}

@@ -1,0 +1,41 @@
+{
+  "locked_before_category_or_viewpoint_scores": true,
+  "representations": ["frozen_single_cls", "existing_5shift_average"],
+  "path": "224 official crop, uint8 to normalize_uint8, CLS after LayerNorm, L2. 5-shift is the existing uniform average of unit CLS over (0,0),(3,0),(-3,0),(0,3),(0,-3), then L2. Not 336 patch pooling.",
+  "reused_without_rerun": ["abo_validation D5", "D90", "rank", "variance", "core50_development mAP", "recall_at_1"],
+  "reused_from": "outputs/smoothie_analysis/smooth_distill/official_dev/report.json",
+  "not_the_same_evaluation": [
+    "temporal 336 pooled category probe",
+    "representation_geometry 40-family ridge viewpoint probe",
+    "abo_information_audit viewpoint, which has no 5-shift teacher"
+  ],
+  "category": {
+    "split": "dev_lock.json 1093 fit families and 62 eval families, no overlap",
+    "probe": "LogisticRegression C=1 lbfgs max_iter=1000 tol=1e-4 fit_intercept random_state=0",
+    "fit_rows": "every fit-family view, not the family-mean vector",
+    "object_decision": "majority of view predictions, strict >0.5",
+    "point": "category-balanced macro of those object decisions, teacher minus frozen",
+    "ci": "existing object bootstrap inside categories, 10000 draws, seed 0, percentiles 2.5 and 97.5",
+    "allowance": -0.01
+  },
+  "viewpoint": {
+    "protocol": "64 development families, gallery every 30 degrees, queries at +10 and +20 degrees when both brackets exist, 1145 queries",
+    "score": "family-equal mean circular MAE in degrees",
+    "ci": "paired family bootstrap, 10000 draws, seed 0, percentiles 2.5 and 97.5, teacher minus frozen",
+    "allowance": 0.5
+  },
+  "prototype_cosine": "structural diagnosis only. It does not enter the verdict.",
+  "per_metric": {
+    "category_loss": "macro difference < -0.01",
+    "category_preserved": "macro difference >= -0.01 and CI lower bound >= -0.01",
+    "viewpoint_loss": "MAE difference > 0.5",
+    "viewpoint_preserved": "MAE difference <= 0.5 and CI upper bound <= 0.5",
+    "otherwise": "uncertain"
+  },
+  "overall": "loss if either metric is loss; preserved only if both are preserved; otherwise uncertain",
+  "nonsignificance_is_not_preservation": true,
+  "teacher_target_justified_only_if": "overall preserved",
+  "student_failure_judgment": "unchanged",
+  "no_student_training": true,
+  "no_new_data_teacher_shift_or_architecture": true
+}

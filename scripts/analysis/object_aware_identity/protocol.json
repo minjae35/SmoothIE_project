@@ -1,0 +1,24 @@
+{
+  "seed": 0,
+  "steps": 1000,
+  "arms": [
+    "Control",
+    "Proposed"
+  ],
+  "cap_seconds": 3600,
+  "inputs": {
+    "outputs/smoothie_analysis/smooth_representation_v1/main_seed0/data/manifest.json": "13603cc256794ae9e0537106700dc4b30ac7da31b21b7bd7d61bf2cf5d7b188e",
+    "outputs/smoothie_analysis/viewpoint_identity_transitions/inputs.json": "d2e7deec80f93c8ad58bababa5c8ac70a78397b1e3488804f4185c32374c05f7",
+    "outputs/smoothie_analysis/smooth_representation_v1/object_aware_seed0/motion.json": "d7afe2549a47c4b20c8bf20588dfda32792c45ca564fad3dfbb72340851b7d68",
+    "outputs/smoothie_analysis/smooth_representation_v1/main_seed0/schedule_001.json.gz": "95ceed3d408653198549d75740592c846dffd8a377901fbdc00b949a46fc9451",
+    "outputs/smoothie_analysis/catalog_ma5_train/train_manifest.json": "c298d8d7ca07f4573dfdd514f5f6dc2df024f9b1e7503a4ef9a1d2ac07d6ee83",
+    "outputs/smoothie_analysis/factorized_cross_reconstruction/catalog.npy": "2c3ac7ed368529713dcec6ad64a1849b57bc8da9d651a1663661c969698c6215",
+    "outputs/smoothie_analysis/factorized_cross_reconstruction/protocol.json": "4124bd351b62c7ed6b29bbcbba4d58fe8888fce5a2153b780508a9ea1f50cd9c",
+    "outputs/smoothie_analysis/factorized_cross_reconstruction/exposure.json": "3e5a2a3dad2773e0a32b0a0fe6615781346af321cf8f316cafd7df1f89138cca",
+    "outputs/smoothie_analysis/instance_aware/reference_caps.json": "5b06b948205b3202ba807546e28217c44ab2d6e450310c5c15795200b64c6553"
+  },
+  "schedule": "64 distinct reviewed groups: 32 spin/catalog and 32 spin/composite (+90 degrees); four signed framing templates crossed with recurring donor scenes. Same draws, initialization, optimizer, loss weights 1; only Proposed adds legacy seven-term ABO A+B.",
+  "preservation": "Self-reconstruction of both positive endpoints plus structural hinge, teacher-neighbor KL and point fidelity on clean features in rotated basis. 64 spin +32 catalog +32 verified CO3D diversity rows.",
+  "gradient": "Pre-update at 1,250,500,750,1000. Shared encoder only. Compare smoothness with preservation (including reconstruction) and with identity separately. No feedback into training.",
+  "decision": "Previous final 768 geometry, structural/functional noninferiority and core object utility vs Frozen AND new Control, including Holm and onset rule, no task harm. Factor separation is not a gate. Secondary guard: simultaneous -1pp one-sided NI vs Frozen for changed-background product top1 and background donor decoding (other-product nearest centroid). All paired object draws. Three fixed monitor plates equally weighted. Paired white uses identical extracted foreground/framing. No official test."
+}

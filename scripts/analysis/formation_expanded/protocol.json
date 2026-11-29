@@ -1,0 +1,21 @@
+{
+  "scope": "revised exploratory development, exposed panels; historical 5% decision retained",
+  "prior": 1.6582516854217262,
+  "gates": {
+    "retrieval": "C-Random clean object-macro mAP strictly > 0.005",
+    "secondary": "C-Random original 4-view category prototype OR HMDB51 macro top1 strictly > 0.01",
+    "numeric": "finite clean z on both models, C dev covariance mean variance > 1e-8 and effective rank defined; common-support D5, Fixed E and J defined on the 64-family cohort"
+  },
+  "bootstrap": "10000 draws seed 0, paired objects/category sensitivity for retrieval, within-category families or within-category source tokens for recognition and action, 64 families for geometry. Gate uses points.",
+  "reference": "C fit-only caps and clean C angles; smoothness direction, secondary lighting, pose, predictability and nearest-family are descriptive for this gate",
+  "unchanged_final": "registered S-C and S-M clean retrieval both >+.005, geometry, preservation, lighting separate; no new seed or independent claim",
+  "cap": 12,
+  "target": 8,
+  "checkpoints": {
+    "C.pt": "223c6917651bf10114d8bfe5c8daef738f12bf53710053fb872c2320bfcabb3c",
+    "Random.pt": "bc5b5704b70dc9d56925f4231039d4ccfeaf26a6f207e5c328be10ee573fcdf4"
+  },
+  "old_quality": "e2513c66c4aff30c0d4c41897b96fd0f5b50b836d9dcad5f8c8009dde90bd05c",
+  "old_lock": "e7776a873c5eeac74bf224a9442448a0ff8be2debf849800db9a217e84a99acb",
+  "old_final_protocol": "4df8359014b8753e75690ced40760babba60c4c84953ef28cc98aaf76dcd31b7"
+}

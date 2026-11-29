@@ -1,0 +1,30 @@
+{
+  "locked_before_scores": true,
+  "seed": 0,
+  "families": "sorted names of the 162 manifest families",
+  "monitor": "first 16 of Generator(0).permutation",
+  "train": "the other 146",
+  "epoch_shuffle_seed": 0,
+  "images": "manifest near/mid whole views only, same official crop as the cached 5-shift teacher",
+  "student_input": "the unshifted crop",
+  "teacher": "cached L2-normalized 5-shift average of that same crop",
+  "init": "fresh Frozen BlockStudent, not the 64-image checkpoint",
+  "objective": "mean 1-cosine",
+  "optimizer": {"name": "AdamW", "lr": 1e-05, "weight_decay": 0.05, "batch": 32, "grad_clip": 1.0},
+  "epochs": 20,
+  "train_budget_seconds": 3600,
+  "selection_epochs": [1, 2, 5, 10, 20],
+  "selection": "smallest monitor image-sum relative target error; earlier checkpoint wins a tie; Frozen is not a candidate",
+  "joint": {
+    "d5": "point reduction versus Frozen at least 5 percent and group-level CI upper of student-frozen < 0",
+    "map": "point gain versus Frozen at least 0.005 and object-level CI lower > 0",
+    "category": "stratified object CI lower of student-frozen >= -0.01",
+    "viewpoint": "family CI upper of student-frozen <= 0.5 degrees",
+    "collapse": "D90 ratio in [0.90, 1.10], rank and variance at least 0.90 of Frozen"
+  },
+  "reported_not_gated": ["recall_at_1"],
+  "reuse": "published Frozen and 5-shift teacher aggregates; recompute Frozen per-unit scores only to pair the student",
+  "excluded": ["ALOI", "Toybox 73", "official test", "DAVIS", "the 70483 evaluation images as training data", "336 patch pooling"],
+  "student_failure_judgment": "unchanged",
+  "one_seed_development_experiment": true
+}
