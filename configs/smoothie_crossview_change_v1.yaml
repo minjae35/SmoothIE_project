@@ -1,0 +1,63 @@
+# Frozen execution spec: smoothie_crossview_change_v1
+# Numeric fields match the 2026-11-29 revision-6 contract.
+design_id: smoothie_crossview_change_v1
+manifest_seed: 20261129
+pilot_seed: 17
+pilot_steps: 5000
+pilot_min_steps: 2000
+pilot_training_wall_seconds: 3600
+pilot_arms: [single_view, level_mcca, crossview_change]
+full_steps: 20000
+calibration_predictor: shared_center_image_ridge_without_camera_id
+require_delta_prediction_r2_positive: true
+calibration_surrogates: [cross_sequence_permutation, within_sequence_anchor_shift]
+surrogate_repeats: 1999
+bootstrap_repeats: 1000
+allow_automatic_backbone_change: false
+allow_automatic_loss_search: false
+backbone: dinov2_vitb14
+backbone_trainable: false
+projection: shared_linear_no_bias
+projection_shape: [768, 768]
+projection_init: identity
+representation: normalized_cls_concat_normalized_patch_mean
+output_dim: 1536
+input_size: 224
+padding: white
+teacher_shifts: [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]
+dataset: dexycb_s1
+fit_subject_indices: [0, 1, 2, 3, 4]
+calibration_subject_indices: [5, 9]
+train_subject_indices: [0, 1, 2, 3, 4, 5, 9]
+val_subject_indices: [6]
+test_subject_indices: [7, 8]
+train_camera_indices: [0, 1, 2, 4, 5, 6]
+heldout_camera_indices: [3, 7]
+frame_stride: 3
+lags_frames: [3, 9, 18]
+anchors_per_sequence: 16
+pca_dim_per_camera: 128
+mcca_ridge_trace_fraction: 0.01
+max_common_rank: 16
+minimum_camera_change_correlation: 0.3
+minimum_camera_level_prediction_r2: 0.25
+variance_floor_ratio: 1.0e-6
+alpha: min_0p5_median_min_camera_calibration_r2
+alpha_cap: 0.5
+steps: 20000
+lr: 0.0001
+min_lr: 0.00001
+warmup_steps: 1000
+weight_decay: 0
+betas: [0.9, 0.999]
+grad_clip: 1.0
+batch_sequences: 8
+batch_cameras: 2
+batch_images: 64
+seeds: [17, 29, 43]
+checkpoint_selection: final_step
+nominal_fps: 30
+norm_eps: 1.0e-8
+ridge_l2: 0.01
+input_std_floor: 1.0e-8
+holm_alpha: 0.05

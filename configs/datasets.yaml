@@ -12,5 +12,9 @@ abo_spin_image_source: https://amazon-berkeley-objects.s3.amazonaws.com/spins/or
 min_free_bytes: 16106127360
 # Inputs for Formation SSL subset verification. The digest index contains no images.
 formation_data: /workspace/datasets
+# Cross-view change raw data. Feature caches and checkpoints stay in the run directory.
+dexycb: /workspace/datasets/dexycb
+sop: /workspace/datasets/sop
+ssv2: /workspace/datasets/ssv2
 abo_spin_metadata: /tmp/abo_meta/spins.csv.gz
 icub_digest_index: /mnt/data/SmoothIE_iCub_extracted_sha256.tsv.gz
