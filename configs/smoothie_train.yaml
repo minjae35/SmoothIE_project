@@ -6,6 +6,7 @@ checkpoint_epochs:
 - 15
 - 20
 - 25
+retain_intermediate_checkpoints: false
 encoder_lr: 1.0e-05
 projector_lr: 0.0001
 weight_decay: 0.05
@@ -27,8 +28,10 @@ notes:
     head.
   weight_decay: 0.05 is the usual AdamW decay for ViT fine-tuning. The design does
     not name a decay.
-  epochs: One pair from each train spin per epoch. Five checkpoints sit on epochs
-    5, 10, 15, 20, and 25.
+  epochs: One pair from each train spin per epoch. Epoch metrics are logged
+    every epoch. The final weights are last.pt. best.pt is written only when
+    an earlier epoch was better. Intermediate epoch files are written only
+    when retain_intermediate_checkpoints is true.
   jitter: Shared by both views, applied after a pair is accepted. No crop and no flip.
   global_batch: Filled after the one-GPU step probe. VICReg uses the gathered batch.
 probe:

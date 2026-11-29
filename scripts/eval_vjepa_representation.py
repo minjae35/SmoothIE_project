@@ -20,9 +20,7 @@ from torch.nn import functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, "/tmp/vjepa2")
 
-from app.vjepa_2_1.models.vision_transformer import vit_base  # noqa: E402
 from cache_anchor_motion import choose_families, family_rows, load_pair_table  # noqa: E402
 from pilot_second_order import (  # noqa: E402
     DISTILL,
@@ -46,6 +44,7 @@ from pilot_smooth_distill import BlockStudent  # noqa: E402
 from smoothie.data.core50 import assert_development, development_protocol  # noqa: E402
 from smoothie.metrics.trajectory import summarize_windows, window_scores  # noqa: E402
 from smoothie.models.smoothie import normalize_uint8  # noqa: E402
+from smoothie.storage import published_path  # noqa: E402
 
 OUT = ROOT / "outputs" / "smoothie_analysis" / "vjepa_b"
 CKPT = Path("/workspace/vjepa2_1_vitb_dist_vitG_384.pt")
@@ -63,6 +62,10 @@ def clean_state(state: dict) -> dict:
 
 
 def load_vjepa(device: torch.device):
+    source = published_path(ROOT, "vjepa2")
+    sys.path.insert(0, str(source))
+    from app.vjepa_2_1.models.vision_transformer import vit_base
+
     encoder = vit_base(
         img_size=(384, 384),
         patch_size=16,

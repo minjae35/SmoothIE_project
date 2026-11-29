@@ -25,6 +25,7 @@ from eval_fourier_proposed import family_scores  # noqa: E402
 from eval_temporal_cache import load_proposed  # noqa: E402
 from pilot_second_order import TERTILES, collect_windows, structure_report  # noqa: E402
 from smoothie.models.smoothie import normalize_uint8  # noqa: E402
+from smoothie.storage import published_path  # noqa: E402
 
 OUT = ROOT / "outputs" / "smoothie_analysis" / "croco_v2"
 PROTOCOL = ROOT / "outputs" / "smoothie_analysis" / "metric_validity" / "protocol.json"
@@ -33,8 +34,8 @@ README = ROOT / "README.md"
 VJEPA = ROOT / "outputs" / "smoothie_analysis" / "vjepa_b" / "features.npz"
 SHIFTS = ROOT / "outputs" / "smoothie_analysis" / "frozen_5shift" / "shift_features.npz"
 SHIFT_REPORT = ROOT / "outputs" / "smoothie_analysis" / "frozen_5shift" / "report.json"
-CKPT = Path("/tmp/CroCo_V2_ViTBase_SmallDecoder.pth")
-CROCO_ROOT = Path("/tmp/croco")
+CKPT = published_path(ROOT, "CroCo_V2_ViTBase_SmallDecoder.pth")
+CROCO_ROOT = published_path(ROOT, "croco")
 BUDGET_SECONDS = 30 * 60
 
 

@@ -20,7 +20,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, "/tmp/equicaps")
+from smoothie.storage import published_path  # noqa: E402
+
+sys.path.insert(0, str(published_path(ROOT, "equicaps")))
 
 from cache_anchor_motion import WHOLE, choose_families, family_rows, load_pair_table  # noqa: E402
 from eval_fourier_proposed import contrast, family_scores  # noqa: E402
@@ -30,7 +32,7 @@ from pilot_whole_partial import SELECTION, official_crop  # noqa: E402
 from src.models import EquiCaps_3x3  # noqa: E402
 
 OUT = ROOT / "outputs" / "smoothie_analysis" / "equicaps"
-CKPT = Path("/tmp/EquiCaps_3DIEBench.pth")
+CKPT = published_path(ROOT, "EquiCaps_3DIEBench.pth")
 PROTOCOL = ROOT / "outputs" / "smoothie_analysis" / "metric_validity" / "protocol.json"
 README = ROOT / "README.md"
 PROPOSED = ROOT / "outputs" / "smoothie_analysis" / "smooth_distill" / "proposed.pt"

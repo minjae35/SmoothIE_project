@@ -227,7 +227,9 @@ def cache_one(record: dict) -> str:
     spin_id = record["spin_id"]
     cache = OUT / "abo_cache"
     cache.mkdir(parents=True, exist_ok=True)
-    if (cache / f"{spin_id}.npz").exists() and (cache / f"{spin_id}.json").exists():
+    json_path = cache / f"{spin_id}.json"
+    npz_path = cache / f"{spin_id}.npz"
+    if npz_path.exists() and json_path.exists():
         return spin_id
     low, high = load_edges()
     origin_x, origin_y, side = (float(value) for value in record["square"])
@@ -283,8 +285,9 @@ def cache_one(record: dict) -> str:
         if azimuth in passed and azimuth not in ROI_AZIMUTHS:
             images.append(view["crop"])
             azimuths.append(azimuth)
-    np.savez(cache / f"{spin_id}.npz", fixed=np.stack(images), fixed_az=np.asarray(azimuths, dtype=np.int16))
-    write_json(cache / f"{spin_id}.json", {"spin_id": spin_id, "group_id": record["group_id"], "product_type": record["product_type"], "pairs": pairs, "triplets": triplets})
+    np.savez(npz_path, fixed=np.stack(images), fixed_az=np.asarray(azimuths, dtype=np.int16))
+    if not json_path.exists():
+        write_json(json_path, {"spin_id": spin_id, "group_id": record["group_id"], "product_type": record["product_type"], "pairs": pairs, "triplets": triplets})
     return spin_id
 
 
@@ -300,6 +303,13 @@ def cache_abo() -> None:
         record = dict(record)
         record["views_meta"] = spins[record["spin_id"]]
         prepared.append(record)
+    cache = OUT / "abo_cache"
+    missing = [record["spin_id"] for record in prepared if not (cache / f"{record['spin_id']}.npz").exists()]
+    if missing:
+        from smoothie.storage import ensure_free_bytes
+
+        ensure_free_bytes(len(missing) * 10 * 1024 * 1024, "ABO image cache rebuild from local ABO")
+        progress("abo_cache", rebuilding=len(missing), kept_json=len(list(cache.glob("*.json"))) if cache.exists() else 0)
     progress("abo_cache", eligible=len(prepared))
     with ProcessPoolExecutor(max_workers=16) as pool:
         for index, _spin in enumerate(pool.map(cache_one, prepared), start=1):
@@ -331,6 +341,12 @@ def score_abo() -> None:
     if (OUT / "abo_test.json").exists():
         return
     metas = [json.loads(path.read_text()) for path in sorted((OUT / "abo_cache").glob("*.json"))]
+    missing = [meta["spin_id"] for meta in metas if not (OUT / "abo_cache" / f"{meta['spin_id']}.npz").exists()]
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} ABO cache images are missing. "
+            "cache_abo() rebuilds them from the local ABO images and leaves the existing json sidecars in place."
+        )
     images, keys = [], []
     for meta in metas:
         with np.load(OUT / "abo_cache" / f"{meta['spin_id']}.npz") as data:

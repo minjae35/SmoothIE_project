@@ -32,6 +32,7 @@ from smoothie.data.train_pairs import PairBatch, plan_epoch  # noqa: E402
 from smoothie.models.frozen import normalization_for  # noqa: E402
 from smoothie.models.smoothie import SmoothIE  # noqa: E402
 from smoothie.models.vicreg import gather_embeddings, temporal_vicreg  # noqa: E402
+from smoothie.storage import ensure_free_bytes, epoch_weight_epochs  # noqa: E402
 
 CATALOG = ROOT / "outputs" / "smoothie_train" / "pair_catalog.json"
 CONFIG = ROOT / "configs" / "smoothie_train.yaml"
@@ -458,6 +459,7 @@ def confirm_same_plan(draws: list[dict]) -> None:
 
 def train() -> None:
     rank, world, device = setup(True)
+    ensure_free_bytes(2_000_000_000, "SmoothIE training")
     config = read_config()
     torch.manual_seed(int(config["seed"]))
     torch.cuda.manual_seed_all(int(config["seed"]))
@@ -567,7 +569,8 @@ def train() -> None:
             if any(item != digest for item in digests):
                 raise RuntimeError("next epoch plan differs across GPUs")
         save_checkpoint(last, model, optimizer, scheduler, epoch, step, config, "train", digest)
-        if (epoch + 1) in set(config["checkpoint_epochs"]):
+        kept = epoch_weight_epochs(config["checkpoint_epochs"], bool(config.get("retain_intermediate_checkpoints", False)))
+        if (epoch + 1) in kept:
             save_checkpoint(OUT / f"epoch_{epoch + 1:04d}.pt", model, optimizer, scheduler, epoch, step, config, "train", digest)
         if rank == 0:
             record = {

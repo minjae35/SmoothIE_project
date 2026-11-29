@@ -224,7 +224,10 @@ def main() -> None:
     for epoch in (5, 10, 15, 20, 25):
         path = TRAIN_OUT / f"epoch_{epoch:04d}.pt"
         if not path.exists():
-            raise RuntimeError(f"missing prespecified checkpoint {path}")
+            raise RuntimeError(
+                f"missing prespecified checkpoint {path}. "
+                "Intermediate epoch weights are not retained; selection.json holds the scored rows."
+            )
         payload = torch.load(path, map_location="cpu", weights_only=False)
         if payload.get("run") != "train":
             raise RuntimeError(f"{path.name} is not a training checkpoint")
