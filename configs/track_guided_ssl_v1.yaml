@@ -1,0 +1,58 @@
+experiment: smoothie_track_guided_ssl_v1
+backbone: dino_vits16
+initialization: official_full_checkpoint_teacher
+trainable: all_backbone_and_head
+frames: 4
+frame_interval_seconds: 1.0
+regions: 3
+global_crops: 2
+global_size: 224
+local_crops: 6
+local_size: 112
+window_size: 300
+sinkhorn_epsilon: 0.05
+sinkhorn_iterations: 30
+mask_rule: attention_above_own_mean
+# Public MOT L2-normalizes the softmax map, then keeps patches strictly above that map's mean.
+mask_threshold: public_mot_l2_normalize_then_strictly_above_mean
+arms: [framewise_mask, track_mask, cross_time_target]
+stage1_arms: [framewise_mask, track_mask]
+seeds: [17, 29, 43]
+stage1_seed: 17
+effective_batch_clips: 8
+microbatch_clips: 1
+accumulation_steps: 8
+optimizer: adamw
+learning_rate: 0.00001
+min_learning_rate: 0.000001
+warmup_updates: 250
+max_updates: 10000
+weight_decay: 0.04
+grad_clip: 1.0
+teacher_temperature: 0.07
+student_temperature: 0.1
+center_momentum: 0.9
+ema_start: 0.9995
+precision: bf16_with_fp32_losses
+evaluation_updates: [1000, 3000, 10000]
+final_encoder: ema_teacher
+final_representation: normalized_cls_384
+region_loss_weight: 0.5
+local_loss_weight: 0.5
+drop_path: 0.1
+store_fps: 2.0
+short_side: 512
+block_seconds: 300
+boundary_exclusion_seconds: 10
+diagnostic_block_fraction: 0.1
+hash_salt: smoothie-v1
+center_init_clips: 256
+stage0_clips: 128
+stage0_updates: 50
+stage1_updates: 1000
+# Washington is final-only. This development view-sequence is fixed before training.
+development_dlocal: walking_tours_diagnostic_lag_1s
+hand_relative_limit: 0.05
+harm_margin: 0.02
+checkpoint: /workspace/datasets/dino/dino_deitsmall16_pretrain_full_checkpoint.pth
+checkpoint_sha256: 9aba1fa8e6875e8413b413e8b8d7b843413280b33b972bd313d2ace8c4129943
