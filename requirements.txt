@@ -14,3 +14,4 @@ huggingface-hub==2.4.0
 requests==2.34.2
 urllib3==2.8.0
 threadpoolctl==3.8.0
+matplotlib==3.11.2
