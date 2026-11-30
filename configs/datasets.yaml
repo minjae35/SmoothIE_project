@@ -1,4 +1,5 @@
-# Dataset files live outside the project. Code reads these paths from this file.
+# Raw dataset files live outside the project. Code reads these paths from this file.
+# Checkpoints and feature caches live under outputs/, not beside these datasets.
 abo: /workspace/datasets/ABO
 core50: /workspace/datasets/CORe50
 davis2017: /workspace/datasets/DAVIS2017

@@ -1,10 +1,12 @@
+# Local research assets. Source, configs, scripts, and tests stay tracked.
 /data/
-archive/
 docs/
 manifests/
 outputs/
+/weights/
 __pycache__/
 *.pyc
 *.part
 .pytest_cache/
 .cursor/
+AGENTS.md
