@@ -97,12 +97,12 @@ def main() -> None:
             time.sleep(30)
             continue
         break
-    subprocess.run([sys.executable, "scripts/run_crossview_change.py", "--stage", "signal"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "scripts/experiments/crossview_change/run_crossview_change.py", "--stage", "signal"], cwd=ROOT, check=True)
     decision = read_json(DECISION_DIR / "signal.json")
     print(decision, flush=True)
     if decision["status"] != "signal_pass":
         raise SystemExit(decision["status"])
-    subprocess.run([sys.executable, "scripts/run_crossview_change.py", "--stage", "pilot"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "scripts/experiments/crossview_change/run_crossview_change.py", "--stage", "pilot"], cwd=ROOT, check=True)
     free = shutil.disk_usage(ROOT).free
     write_json(DECISION_DIR / "disk_after_pilot.json", {"free_bytes": free})
     print("pilot training finished", flush=True)

@@ -14,6 +14,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "data" / "assembly101"))
+sys.path.insert(0, str(ROOT / "scripts" / "experiments" / "assembly101"))
 
 from diagnose_assembly101_sync import container_signals, diagnose_recording, overlay_hint  # noqa: E402
 from prepare_assembly101_rgb import (  # noqa: E402

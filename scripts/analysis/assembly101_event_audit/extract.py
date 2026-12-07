@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "outputs" / "smoothie_analysis" / "assembly101_event_audit"
-sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
+sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'scripts/data/assembly101'), str(ROOT/'src')]
 from smoothie.data.assembly101 import CAMERAS, view_window
 from prepare_assembly101_rgb import model_frame, probe_timeline
 

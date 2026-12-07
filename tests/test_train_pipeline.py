@@ -104,7 +104,7 @@ class TrainPipelineTest(unittest.TestCase):
         self.assertLess(abs(sum(no_mid) / len(no_mid) - sum(both) / len(both)), 0.35)
 
     def test_progress_bar_reports_the_requested_fields(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path.insert(0, str(ROOT / "scripts" / "experiments" / "smoothie_train"))
         from train_smoothie import progress_postfix
 
         class Group:
@@ -177,7 +177,7 @@ class TrainPipelineTest(unittest.TestCase):
 
     def test_training_files_do_not_use_the_old_datasets(self):
         files = [
-            ROOT / "scripts" / "train_smoothie.py",
+            ROOT / "scripts" / "experiments" / "smoothie_train" / "train_smoothie.py",
             ROOT / "scripts" / "select_smoothie.py",
             ROOT / "src" / "smoothie" / "models" / "smoothie.py",
             ROOT / "src" / "smoothie" / "models" / "vicreg.py",

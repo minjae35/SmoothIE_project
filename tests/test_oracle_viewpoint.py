@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "experiments" / "viewpoint"))
 
 from analyze_oracle_viewpoint import combine, ideal_codes, step_view_fraction  # noqa: E402
 from analyze_representation_geometry import geometry  # noqa: E402

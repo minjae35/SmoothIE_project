@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from time import monotonic
 _ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(_ROOT / 'src'), str(_ROOT / 'scripts'), str(_ROOT / 'scripts/analysis'), str(_ROOT / 'scripts/analysis/factorized_cross_reconstruction')]
+sys.path[:0] = [str(_ROOT / 'src'), str(_ROOT / 'scripts'), str(_ROOT / 'scripts/experiments/object_aware'), str(_ROOT / 'scripts/analysis'), str(_ROOT / 'scripts/analysis/factorized_cross_reconstruction')]
 
 import numpy as np
 import torch

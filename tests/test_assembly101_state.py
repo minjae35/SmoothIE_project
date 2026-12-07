@@ -8,6 +8,8 @@ from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "data" / "assembly101"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "experiments" / "assembly101"))
 
 from smoothie.data.assembly101 import stratum_of, view_window
 from smoothie.data.assembly101_state import (
